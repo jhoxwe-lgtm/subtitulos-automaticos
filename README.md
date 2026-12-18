@@ -11,7 +11,7 @@ directamente en el navegador: tu archivo **no se sube a ningún servidor**.
   <img alt="Python (versión servidor)" src="https://img.shields.io/badge/Python-FastAPI-3776ab?logo=python&logoColor=fff">
 </p>
 
-> 🌐 **Demo:** [subtitulos-automaticos-6gxypk-preview.freebuff.site](https://subtitulos-automaticos-6gxypk-preview.freebuff.site)
+> 🌐 **Demo:** [subtitulos-automaticos-6gxypk.freebuff.site](https://subtitulos-automaticos-6gxypk.freebuff.site)
 
 ---
 
@@ -85,7 +85,7 @@ Archivo de audio/video
 
 ### 1. En línea
 
-Abre la [demo](https://subtitulos-automaticos-6gxypk-preview.freebuff.site), elige tu archivo, el idioma y la calidad, y pulsa **Generar subtítulos**. Al terminar puedes ver los segmentos y descargar SRT, VTT o TXT.
+Abre la [demo](https://subtitulos-automaticos-6gxypk.freebuff.site), elige tu archivo, el idioma y la calidad, y pulsa **Generar subtítulos**. Al terminar puedes ver los segmentos y descargar SRT, VTT o TXT.
 
 ### 2. En local (app web)
 
