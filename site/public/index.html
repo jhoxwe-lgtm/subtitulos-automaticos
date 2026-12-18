@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Subtítulos automáticos</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="app">
+    <header class="hero">
+      <h1>Subtítulos automáticos</h1>
+      <p>Sube un audio o video en español o inglés y descarga sus subtítulos en SRT, VTT o TXT.</p>
+      <p class="hero-note">Funciona en tu navegador con Whisper. Tu archivo no se sube a ningún servidor.</p>
+    </header>
+
+    <section class="card" id="formCard">
+      <label id="dropzone" class="dropzone">
+        <span class="drop-icon" aria-hidden="true">↑</span>
+        <span class="drop-title">Elige tu archivo</span>
+        <span class="drop-sub">toca aquí</span>
+        <span class="drop-hint">mp3, wav, m4a, mp4, mov o webm · máximo 10 minutos</span>
+        <input type="file" id="fileInput" class="dropzone-input" aria-label="Elegir archivo de audio o video">
+      </label>
+
+      <div id="fileBox" class="file-box hidden">
+        <div class="file-icon" id="fileTypeIcon" aria-hidden="true">♪</div>
+        <div class="file-meta">
+          <p class="file-name" id="fileName"></p>
+          <p class="file-info" id="fileInfo"></p>
+        </div>
+        <button type="button" id="removeFile" class="btn btn-ghost" aria-label="Quitar archivo">Quitar</button>
+      </div>
+
+      <div class="row">
+        <label class="field">
+          <span>Idioma del audio</span>
+          <select id="language">
+            <option value="auto" selected>Detectar automáticamente</option>
+            <option value="es">Español</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Calidad</span>
+          <select id="model">
+            <option value="base" selected>Normal (voz, rápido)</option>
+            <option value="small">Alta para canciones (descarga 240 MB)</option>
+          </select>
+        </label>
+        <button type="button" id="submitBtn" class="btn btn-primary" disabled>Generar subtítulos</button>
+      </div>
+
+      <div id="errorBox" class="alert hidden" role="alert"></div>
+    </section>
+
+    <section class="card hidden" id="progressCard" aria-live="polite">
+      <h2 id="progressTitle">Preparando…</h2>
+      <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="progressBarWrap" aria-valuenow="0">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <p class="progress-detail" id="progressDetail">Preparando el archivo…</p>
+    </section>
+
+    <section class="card hidden" id="resultCard">
+      <div class="result-head">
+        <div>
+          <h2>Subtítulos listos</h2>
+          <p class="result-meta" id="resultMeta"></p>
+        </div>
+        <div class="downloads">
+          <a id="dlSrt" class="btn btn-primary" href="#" download>Descargar SRT</a>
+          <a id="dlVtt" class="btn btn-secondary" href="#" download>VTT</a>
+          <a id="dlTxt" class="btn btn-secondary" href="#" download>TXT</a>
+        </div>
+      </div>
+      <div id="segmentsList" class="segments"></div>
+      <div class="result-actions">
+        <button type="button" id="newJobBtn" class="btn btn-ghost">Transcribir otro archivo</button>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

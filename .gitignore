@@ -1,0 +1,23 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+
+# Runtime files
+*.log
+*.pid
+data/
+
+# Local tooling
+site/.wrangler/
+.wrangler/
+node_modules/
+
+# Large ONNX Runtime files (download with site/scripts/fetch-ort.sh)
+site/public/ort/
+
+# Environment and system files
+.env
+.env.*
+.DS_Store
+Thumbs.db
