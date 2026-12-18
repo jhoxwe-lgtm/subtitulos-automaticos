@@ -19,6 +19,7 @@ directamente en el navegador: tu archivo **no se sube a ningún servidor**.
 
 - 🎙️ **Transcripción automática** con Whisper para **español e inglés**.
 - 🌍 **Detección de idioma** automática, o elige el idioma a mano.
+- 🌐 **Traducción opcional:** genera los subtítulos en el mismo idioma del audio, o los traduce al español o al inglés con un modelo local en el navegador (por ejemplo, audio en inglés → subtítulos en español).
 - 📥 **Tres formatos de salida:** SRT, VTT y TXT.
 - 📱 **Pensado para el teléfono:** diseño adaptable y descarga con el menú de compartir del sistema.
 - 🌓 **Tema claro, oscuro o automático:** el selector de la parte superior cambia el tema y recuerda la elección. En automático sigue el ajuste del sistema.
@@ -78,6 +79,7 @@ Archivo de audio/video
 - **Detección de idioma propia:** Transformers.js usa inglés por defecto, así que el worker lee los *logits* del primer paso del decodificador y elige el mejor token de idioma.
 - **Sincronización:** los modelos `q8` no incluyen atenciones cruzadas y no permiten tiempos por palabra; por eso los segmentos largos se dividen por frases y el tiempo se reparte según la longitud del texto.
 - **Nada sale del dispositivo:** el archivo nunca se envía a un servidor; solo se descarga el modelo de voz desde Hugging Face la primera vez (después queda en la caché del navegador).
+- **Traducción local:** si eliges "Subtítulos en" español o inglés, después de transcribir se traduce cada línea con el modelo `Xenova/opus-mt-en-es` o `Xenova/opus-mt-es-en` (unos 115 MB la primera vez por idioma). El texto tampoco se envía a ningún servidor. Solo se traduce entre español e inglés: si el audio está en otro idioma, los subtítulos quedan en el idioma original y la app lo avisa.
 
 ---
 
@@ -86,6 +88,8 @@ Archivo de audio/video
 ### 1. En línea
 
 Abre la [demo](https://subtitulos-automaticos-6gxypk.freebuff.site), elige tu archivo, el idioma y la calidad, y pulsa **Generar subtítulos**. Al terminar puedes ver los segmentos y descargar SRT, VTT o TXT.
+
+Para traducir, elige en **Subtítulos en** el idioma de salida (por ejemplo, Español) y deja el idioma del audio en "Detectar automáticamente" o en el idioma real del audio. La traducción se hace en tu dispositivo después de transcribir.
 
 ### 2. En local (app web)
 
@@ -189,6 +193,7 @@ uvicorn server:app --host 127.0.0.1 --port 8000
 ## ⚠️ Limitaciones conocidas
 
 - **Canciones:** Whisper está hecho para voz. Con música fuerte, coros o voces poco claras puede confundir palabras. Para canciones elige **Alta para canciones** y el idioma **a mano**.
+- **Traducción:** solo está disponible entre español e inglés, se hace línea por línea (puede sonar algo literal) y la primera vez descarga un modelo de unos 115 MB. En el teléfono, traducir un audio largo tarda más.
 - **Tiempos aproximados:** al no haber tiempos por palabra, la sincronización se calcula por segmentos; en frases muy rápidas puede variar un poco.
 - **Primera vez más lenta:** hay que descargar el modelo (~80 MB en Normal, ~240 MB en Alta). Luego queda guardado en el navegador.
 - **Rendimiento en el teléfono:** modelos grandes tardan más y consumen memoria; en móviles modestos puede ser lento.
@@ -199,7 +204,7 @@ uvicorn server:app --host 127.0.0.1 --port 8000
 ## 🧰 Tecnologías
 
 - [Transformers.js](https://huggingface.co/docs/transformers.js) + [ONNX Runtime Web](https://onnxruntime.ai/) — Whisper en el navegador.
-- Modelos de Hugging Face: [`onnx-community/whisper-base`](https://huggingface.co/onnx-community/whisper-base) y [`onnx-community/whisper-small`](https://huggingface.co/onnx-community/whisper-small).
+- Modelos de Hugging Face: [`onnx-community/whisper-base`](https://huggingface.co/onnx-community/whisper-base) y [`onnx-community/whisper-small`](https://huggingface.co/onnx-community/whisper-small) para la transcripción; [`Xenova/opus-mt-en-es`](https://huggingface.co/Xenova/opus-mt-en-es) y [`Xenova/opus-mt-es-en`](https://huggingface.co/Xenova/opus-mt-es-en) para la traducción.
 - [Cloudflare Workers](https://workers.cloudflare.com/) — alojamiento estático con cabeceras para WebAssembly multihilo.
 - [FastAPI](https://fastapi.tiangolo.com/) + [faster-whisper](https://github.com/SYSTRAN/faster-whisper) — versión servidor en Python.
 - HTML, CSS y JavaScript sin frameworks en el frontend.

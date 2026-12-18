@@ -40,6 +40,7 @@
   const removeFileBtn = $("removeFile");
   const languageSelect = $("language");
   const modelSelect = $("model");
+  const targetSelect = $("targetLanguage");
   const submitBtn = $("submitBtn");
   const errorBox = $("errorBox");
   const progressCard = $("progressCard");
@@ -289,6 +290,10 @@
         const size = modelSelect.value === "small" ? "unos 240 MB" : "unos 80 MB";
         progressDetail.textContent = "La primera vez se descarga el modelo (" + size + "). Después queda guardado en tu teléfono.";
         setProgress(2);
+      } else if (msg.stage === "loading_translator") {
+        progressTitle.textContent = "Preparando el traductor…";
+        progressDetail.textContent = "La primera vez se descarga el traductor (unos 115 MB). Después queda guardado en tu teléfono.";
+        setProgress(2);
       } else if (msg.stage === "detecting") {
         progressTitle.textContent = "Detectando el idioma…";
         progressDetail.textContent = "Un momento.";
@@ -298,9 +303,21 @@
         setProgress(5);
       }
     } else if (msg.type === "download") {
-      progressTitle.textContent = "Descargando el modelo de voz…";
-      progressDetail.textContent = msg.progress + "% (solo la primera vez)";
-      setProgress(Math.max(2, Math.min(45, msg.progress * 0.45)));
+      if (msg.kind === "translation") {
+        progressTitle.textContent = "Descargando el traductor…";
+        progressDetail.textContent = msg.progress + "% (solo la primera vez)";
+        setProgress(Math.max(2, Math.min(45, msg.progress * 0.45)));
+      } else {
+        progressTitle.textContent = "Descargando el modelo de voz…";
+        progressDetail.textContent = msg.progress + "% (solo la primera vez)";
+        setProgress(Math.max(2, Math.min(45, msg.progress * 0.45)));
+      }
+    } else if (msg.type === "translating") {
+      const total = msg.total || 1;
+      const pct = Math.round(5 + Math.min(1, msg.done / total) * 94);
+      progressTitle.textContent = "Traduciendo al " + languageName(msg.target) + "…";
+      progressDetail.textContent = "Frases: " + msg.done + " de " + total;
+      setProgress(pct);
     } else if (msg.type === "progress") {
       const pct = currentDuration > 0 ? Math.min(1, msg.time / currentDuration) : 0;
       const shown = Math.round(5 + pct * 94);
@@ -326,6 +343,11 @@
 
     const parts = [];
     if (data.detected_language) parts.push("Idioma: " + languageName(data.detected_language));
+    if (data.translation && data.translation.applied && data.target_language) {
+      parts.push("Traducido al " + languageName(data.target_language));
+    } else if (data.translation && data.translation.reason === "unsupported") {
+      parts.push("Sin traducir: solo se traduce entre español e inglés");
+    }
     if (isFinite(currentDuration)) parts.push("Duración: " + formatTime(currentDuration));
     parts.push(currentSegments.length + " segmentos");
     resultMeta.textContent = parts.join(" · ");
@@ -389,7 +411,7 @@
         showError((e && e.message) || "Ocurrió un error al preparar la transcripción.");
       };
       worker.postMessage(
-        { type: "transcribe", audio, duration, language: languageSelect.value, model: modelSelect.value },
+        { type: "transcribe", audio, duration, language: languageSelect.value, model: modelSelect.value, target: targetSelect.value },
         [audio.buffer]
       );
     } catch (err) {

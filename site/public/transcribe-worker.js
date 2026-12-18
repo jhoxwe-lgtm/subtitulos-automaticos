@@ -9,6 +9,13 @@ const MODELS = {
   small: "onnx-community/whisper-small",
 };
 
+// Translation models (Spanish <-> English), about 115 MB each the first time.
+const TRANSLATORS = {
+  "en-es": "Xenova/opus-mt-en-es",
+  "es-en": "Xenova/opus-mt-es-en",
+};
+const LANG_NAMES = { es: "español", en: "inglés" };
+
 env.allowLocalModels = false;
 env.useBrowserCache = true;
 env.backends.onnx.wasm.wasmPaths = new URL("./ort/", self.location.href).href;
@@ -20,22 +27,27 @@ if (self.crossOriginIsolated) {
 let transcriber = null;
 let currentModel = null;
 let backend = null;
+let translator = null;
+let currentPair = null;
 
 function post(message) {
   self.postMessage(message);
 }
 
-function onModelProgress(event) {
-  if (!event || !event.file) return;
-  if (event.status === "progress" && event.total) {
-    post({
-      type: "download",
-      file: event.file,
-      loaded: event.loaded || 0,
-      total: event.total,
-      progress: Math.max(0, Math.min(100, event.progress || 0)),
-    });
-  }
+function onModelProgress(kind) {
+  return function (event) {
+    if (!event || !event.file) return;
+    if (event.status === "progress" && event.total) {
+      post({
+        type: "download",
+        kind,
+        file: event.file,
+        loaded: event.loaded || 0,
+        total: event.total,
+        progress: Math.round(Math.max(0, Math.min(100, event.progress || 0))),
+      });
+    }
+  };
 }
 
 async function getTranscriber(modelKey) {
@@ -54,7 +66,7 @@ async function getTranscriber(modelKey) {
     transcriber = await pipeline("automatic-speech-recognition", MODELS[key], {
       device: "wasm",
       dtype: "q8",
-      progress_callback: onModelProgress,
+      progress_callback: onModelProgress("speech"),
     });
   } catch (error) {
     transcriber = null;
@@ -169,8 +181,11 @@ function splitSegment(seg, maxChars, maxDuration) {
   return out;
 }
 
-function buildSegments(chunks, duration) {
-  const segments = [];
+// Each Whisper chunk becomes a group: one full sentence with its time range.
+// The group is split into subtitle lines later, so a translation can use the
+// whole sentence and then share the time between the translated lines.
+function buildGroups(chunks, duration) {
+  const groups = [];
   let lastEnd = 0;
   for (const chunk of chunks || []) {
     const text = String(chunk.text || "").trim();
@@ -186,20 +201,95 @@ function buildSegments(chunks, duration) {
     if (end > duration && duration > 0) end = duration;
     if (end <= start) end = start + 0.2;
     lastEnd = end;
-    const base = { start, end, text };
-    for (const piece of splitSegment(base, 64, 8)) {
-      segments.push({
-        start: Math.round(piece.start * 1000) / 1000,
-        end: Math.round(piece.end * 1000) / 1000,
-        text: piece.text,
-      });
-    }
+    const pieces = splitSegment({ start, end, text }, 64, 8).map((piece) => ({
+      start: Math.round(piece.start * 1000) / 1000,
+      end: Math.round(piece.end * 1000) / 1000,
+      text: piece.text,
+    }));
+    groups.push(pieces);
   }
-  return segments;
+  return groups;
+}
+
+function splitTranslated(start, end, text) {
+  return splitSegment({ start, end, text }, 64, 8).map((piece) => ({
+    start: Math.round(piece.start * 1000) / 1000,
+    end: Math.round(piece.end * 1000) / 1000,
+    text: piece.text,
+  }));
+}
+
+async function getTranslator(pair) {
+  if (translator && currentPair === pair) return translator;
+  if (translator) {
+    try {
+      await translator.dispose();
+    } catch (_) {}
+    translator = null;
+    currentPair = null;
+  }
+  // Free the speech model first: phones have little memory.
+  if (transcriber) {
+    try {
+      await transcriber.dispose();
+    } catch (_) {}
+    transcriber = null;
+    currentModel = null;
+  }
+  currentPair = pair;
+  try {
+    translator = await pipeline("translation", TRANSLATORS[pair], {
+      device: "wasm",
+      dtype: "q8",
+      progress_callback: onModelProgress("translation"),
+    });
+  } catch (error) {
+    translator = null;
+    currentPair = null;
+    throw error;
+  }
+  return translator;
+}
+
+// Translate each subtitle line with a small local model (Spanish <-> English).
+// If the source language is not Spanish or English, the text is left as is.
+async function translateGroups(groups, from, to) {
+  const pair = from + "-" + to;
+  const info = { requested: true, applied: false, from, to };
+  if (!TRANSLATORS[pair]) {
+    info.reason = "unsupported";
+    return { segments: groups.flat(), info };
+  }
+  if (!groups.length) {
+    info.applied = true;
+    return { segments: [], info };
+  }
+  post({ type: "status", stage: "loading_translator" });
+  const tr = await getTranslator(pair);
+  const out = [];
+  for (let i = 0; i < groups.length; i++) {
+    const group = groups[i];
+    const start = group[0].start;
+    const end = group[group.length - 1].end;
+    const fullText = group.map((p) => p.text).join(" ");
+    let pieces = group;
+    try {
+      // Translate the whole sentence, then split the result into lines.
+      const res = await tr(fullText, { max_new_tokens: 512 });
+      const translated = Array.isArray(res) && res[0] ? String(res[0].translation_text || "").trim() : "";
+      if (translated) pieces = splitTranslated(start, end, translated);
+    } catch (_) {
+      // Keep the original lines if this sentence fails.
+    }
+    for (const p of pieces) out.push(p);
+    post({ type: "translating", done: i + 1, total: groups.length, target: to });
+  }
+  info.applied = true;
+  return { segments: out, info };
 }
 
 async function transcribe(message) {
-  const { audio, duration, language, model } = message;
+  const { audio, duration, language, model, target } = message;
 
   post({ type: "status", stage: "loading_model" });
   const t = await getTranscriber(model);
@@ -234,13 +324,25 @@ async function transcribe(message) {
     streamer,
   });
 
-  const segments = buildSegments(output.chunks, duration);
+  const groups = buildGroups(output.chunks, duration);
+  let segments = groups.flat();
+
+  // Translate the subtitles when the user asked for a different language.
+  const source = detected || lang;
+  let translation = null;
+  if (target && target !== "same" && target !== source) {
+    const res = await translateGroups(groups, source, target);
+    segments = res.segments;
+    translation = res.info;
+  }
   post({
     type: "result",
     detected_language: detected,
     duration,
     segments,
     backend,
+    translation,
+    target_language: target && target !== "same" ? target : null,
   });
 }
 
@@ -252,7 +354,7 @@ self.onmessage = async (event) => {
   } catch (error) {
     let text = (error && error.message) || "Error al transcribir.";
     if (/fetch|network|load|download/i.test(text)) {
-      text = "No se pudo descargar el modelo de voz. Revisa tu conexión a internet e inténtalo de nuevo.";
+      text = "No se pudo descargar el modelo. Revisa tu conexión a internet e inténtalo de nuevo.";
     }
     post({ type: "error", message: text });
   }
