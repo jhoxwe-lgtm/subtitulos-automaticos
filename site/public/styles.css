@@ -298,3 +298,22 @@ select {
 }
 .hero-note-icon { flex: none; }
 .hero-note span { text-wrap: balance; }
+
+.site-footer {
+  margin-top: 4px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.site-footer p { margin: 0; }
+.site-footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 8px; }
+.site-footer a {
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.site-footer a:hover { color: var(--accent); }
+.footer-sep { color: var(--muted); opacity: 0.6; }
