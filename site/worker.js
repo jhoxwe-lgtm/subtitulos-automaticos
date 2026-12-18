@@ -1,6 +1,21 @@
 // Cloudflare Worker: serves the static app and adds headers that enable
-// multi-threaded WebAssembly (SharedArrayBuffer) in the browser, plus basic
-// security headers.
+// multi-threaded WebAssembly (SharedArrayBuffer) in the browser, plus
+// security headers (CSP, no framing, nosniff, privacy headers).
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'wasm-unsafe-eval'",
+  "worker-src 'self' blob:",
+  "style-src 'self'",
+  "img-src 'self' data: blob:",
+  "media-src 'self' blob:",
+  "font-src 'self'",
+  "connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
 export default {
   async fetch(request, env) {
     const response = await env.ASSETS.fetch(request);
@@ -8,6 +23,9 @@ export default {
     headers.set("Cross-Origin-Opener-Policy", "same-origin");
     headers.set("Cross-Origin-Embedder-Policy", "require-corp");
     headers.set("Cross-Origin-Resource-Policy", "cross-origin");
+    headers.set("Content-Security-Policy", CSP);
+    headers.set("X-Frame-Options", "DENY");
+    headers.set("Strict-Transport-Security", "max-age=31536000");
     headers.set("X-Content-Type-Options", "nosniff");
     headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
     headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
