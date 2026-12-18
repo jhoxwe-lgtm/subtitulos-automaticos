@@ -13,26 +13,34 @@
     <header class="hero">
       <div class="theme-bar">
         <label class="theme-pick">
-          <span class="theme-label">Tema</span>
-          <select id="themeSelect" aria-label="Tema de la página">
-            <option value="light">Claro</option>
-            <option value="dark">Oscuro</option>
-            <option value="auto" selected>Automático</option>
+          <span class="theme-label" data-i18n="langLabel">Idioma</span>
+          <select id="uiLangSelect" aria-label="Idioma de la página">
+            <option value="auto" selected data-i18n="langAuto">Automático</option>
+            <option value="es" data-i18n="langEs">Español</option>
+            <option value="en" data-i18n="langEn">English</option>
+          </select>
+        </label>
+        <label class="theme-pick">
+          <span class="theme-label" data-i18n="themeLabel">Tema</span>
+          <select id="themeSelect" aria-label="Tema de la página" data-i18n-aria="themeAria">
+            <option value="light" data-i18n="themeLight">Claro</option>
+            <option value="dark" data-i18n="themeDark">Oscuro</option>
+            <option value="auto" selected data-i18n="themeAuto">Automático</option>
           </select>
         </label>
       </div>
-      <h1>Subtítulos automáticos</h1>
-      <p>Sube un audio o video en español o inglés y descarga sus subtítulos en SRT, VTT o TXT.</p>
-      <p class="hero-note">Funciona en tu navegador con Whisper. Tu archivo no se sube a ningún servidor.</p>
+      <h1 data-i18n="title">Subtítulos automáticos</h1>
+      <p data-i18n="heroP">Sube un audio o video en español o inglés y descarga sus subtítulos en SRT, VTT o TXT.</p>
+      <p class="hero-note" data-i18n="heroNote">Funciona en tu navegador con Whisper. Tu archivo no se sube a ningún servidor.</p>
     </header>
 
     <section class="card" id="formCard">
       <label id="dropzone" class="dropzone">
         <span class="drop-icon" aria-hidden="true">↑</span>
-        <span class="drop-title">Elige tu archivo</span>
-        <span class="drop-sub">toca aquí</span>
-        <span class="drop-hint">mp3, wav, m4a, aac, ogg, opus, flac, mp4, m4v, mov, webm o 3gp · máximo 10 minutos</span>
-        <input type="file" id="fileInput" class="dropzone-input" accept="audio/*,video/*,.mp3,.wav,.m4a,.m4b,.aac,.ogg,.oga,.opus,.flac,.mp4,.m4v,.mov,.webm,.3gp" aria-label="Elegir archivo de audio o video">
+        <span class="drop-title" data-i18n="dropTitle">Elige tu archivo</span>
+        <span class="drop-sub" data-i18n="dropSub">toca aquí</span>
+        <span class="drop-hint" data-i18n="dropHint">mp3, wav, m4a, aac, ogg, opus, flac, mp4, m4v, mov, webm o 3gp · máximo 10 minutos</span>
+        <input type="file" id="fileInput" class="dropzone-input" accept="audio/*,video/*,.mp3,.wav,.m4a,.m4b,.aac,.ogg,.oga,.opus,.flac,.mp4,.m4v,.mov,.webm,.3gp" aria-label="Elegir archivo de audio o video" data-i18n-aria="fileInputAria">
       </label>
 
       <div id="fileBox" class="file-box hidden">
@@ -41,62 +49,62 @@
           <p class="file-name" id="fileName"></p>
           <p class="file-info" id="fileInfo"></p>
         </div>
-        <button type="button" id="removeFile" class="btn btn-ghost" aria-label="Quitar archivo">Quitar</button>
+        <button type="button" id="removeFile" class="btn btn-ghost" aria-label="Quitar archivo" data-i18n-aria="removeFileAria" data-i18n="removeFile">Quitar</button>
       </div>
 
       <div class="row">
         <label class="field">
-          <span>Idioma del audio</span>
+          <span data-i18n="audioLangLabel">Idioma del audio</span>
           <select id="language">
-            <option value="auto" selected>Detectar automáticamente</option>
-            <option value="es">Español</option>
+            <option value="auto" selected data-i18n="optAuto">Detectar automáticamente</option>
+            <option value="es" data-i18n="optEs">Español</option>
             <option value="en">English</option>
           </select>
         </label>
         <label class="field">
-          <span>Calidad</span>
+          <span data-i18n="qualityLabel">Calidad</span>
           <select id="model">
-            <option value="base" selected>Normal (voz, rápido)</option>
-            <option value="small">Alta para canciones (descarga 240 MB)</option>
+            <option value="base" selected data-i18n="optBase">Normal (voz, rápido)</option>
+            <option value="small" data-i18n="optSmall">Alta para canciones (descarga 240 MB)</option>
           </select>
         </label>
         <label class="field">
-          <span>Subtítulos en</span>
+          <span data-i18n="targetLabel">Subtítulos en</span>
           <select id="targetLanguage">
-            <option value="same" selected>Mismo idioma del audio</option>
-            <option value="es">Español (traducir)</option>
-            <option value="en">English (traducir)</option>
+            <option value="same" selected data-i18n="optSame">Mismo idioma del audio</option>
+            <option value="es" data-i18n="optTargetEs">Español (traducir)</option>
+            <option value="en" data-i18n="optTargetEn">English (traducir)</option>
           </select>
         </label>
-        <button type="button" id="submitBtn" class="btn btn-primary" disabled>Generar subtítulos</button>
+        <button type="button" id="submitBtn" class="btn btn-primary" disabled data-i18n="submit">Generar subtítulos</button>
       </div>
 
       <div id="errorBox" class="alert hidden" role="alert"></div>
     </section>
 
     <section class="card hidden" id="progressCard" aria-live="polite">
-      <h2 id="progressTitle">Preparando…</h2>
+      <h2 id="progressTitle" data-i18n="progressTitleInit">Preparando…</h2>
       <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="progressBarWrap" aria-valuenow="0">
         <div class="progress-fill" id="progressFill"></div>
       </div>
-      <p class="progress-detail" id="progressDetail">Preparando el archivo…</p>
+      <p class="progress-detail" id="progressDetail" data-i18n="progressDetailInit">Preparando el archivo…</p>
     </section>
 
     <section class="card hidden" id="resultCard">
       <div class="result-head">
         <div>
-          <h2>Subtítulos listos</h2>
+          <h2 data-i18n="resultH2">Subtítulos listos</h2>
           <p class="result-meta" id="resultMeta"></p>
         </div>
         <div class="downloads">
-          <a id="dlSrt" class="btn btn-primary" href="#" download>Descargar SRT</a>
+          <a id="dlSrt" class="btn btn-primary" href="#" download data-i18n="dlSrt">Descargar SRT</a>
           <a id="dlVtt" class="btn btn-secondary" href="#" download>VTT</a>
           <a id="dlTxt" class="btn btn-secondary" href="#" download>TXT</a>
         </div>
       </div>
       <div id="segmentsList" class="segments"></div>
       <div class="result-actions">
-        <button type="button" id="newJobBtn" class="btn btn-ghost">Transcribir otro archivo</button>
+        <button type="button" id="newJobBtn" class="btn btn-ghost" data-i18n="newJob">Transcribir otro archivo</button>
       </div>
     </section>
   </main>

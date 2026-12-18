@@ -1,5 +1,7 @@
 # 🎬 Subtítulos automáticos
 
+**Español** · [English](README.en.md)
+
 **Sube un audio o video y descarga sus subtítulos en SRT, VTT o TXT.**
 Funciona con español e inglés, acepta archivos de hasta 10 minutos y usa Whisper
 directamente en el navegador: tu archivo **no se sube a ningún servidor**.
@@ -23,6 +25,7 @@ directamente en el navegador: tu archivo **no se sube a ningún servidor**.
 - 📥 **Tres formatos de salida:** SRT, VTT y TXT.
 - 📱 **Pensado para el teléfono:** diseño adaptable y descarga con el menú de compartir del sistema.
 - 🌓 **Tema claro, oscuro o automático:** el selector de la parte superior cambia el tema y recuerda la elección. En automático sigue el ajuste del sistema.
+- 🗣️ **Interfaz en español o inglés:** el selector de idioma de la parte superior cambia toda la página y recuerda la elección. En automático usa el idioma del sistema.
 - 🎚️ **Dos calidades:**
   - **Normal** (`whisper-base`): rápida y ligera, ideal para voz.
   - **Alta para canciones** (`whisper-small`): más precisa con música, descarga ~240 MB la primera vez.
@@ -161,7 +164,8 @@ uvicorn server:app --host 127.0.0.1 --port 8000
     └── public/
         ├── index.html        # Interfaz
         ├── styles.css        # Estilos
-        ├── app.js            # Lógica: decodificar, progreso, formatos, descarga
+        ├── app.js            # Lógica: idioma, tema, decodificar, progreso, formatos, descarga
+        ├── theme.js          # Aplica el tema guardado antes de dibujar la página
         ├── transcribe-worker.js  # Whisper en un Web Worker
         ├── lib/transformers.js   # Transformers.js empaquetado
         └── ort/              # Runtime de ONNX (se descarga, no está en git)

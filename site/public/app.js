@@ -30,6 +30,185 @@
     "audio/3gpp": "3gp",
   };
 
+  // Page language: Spanish or English, or automatic from the system language.
+  const I18N = {
+    es: {
+      title: "Subtítulos automáticos",
+      langLabel: "Idioma",
+      langAria: "Idioma de la página",
+      langAuto: "Automático",
+      langEs: "Español",
+      langEn: "English",
+      themeLabel: "Tema",
+      themeAria: "Tema de la página",
+      themeLight: "Claro",
+      themeDark: "Oscuro",
+      themeAuto: "Automático",
+      heroP: "Sube un audio o video en español o inglés y descarga sus subtítulos en SRT, VTT o TXT.",
+      heroNote: "Funciona en tu navegador con Whisper. Tu archivo no se sube a ningún servidor.",
+      dropTitle: "Elige tu archivo",
+      dropSub: "toca aquí",
+      dropHint: "mp3, wav, m4a, aac, ogg, opus, flac, mp4, m4v, mov, webm o 3gp · máximo 10 minutos",
+      fileInputAria: "Elegir archivo de audio o video",
+      removeFile: "Quitar",
+      removeFileAria: "Quitar archivo",
+      audioLangLabel: "Idioma del audio",
+      optAuto: "Detectar automáticamente",
+      optEs: "Español",
+      optEn: "English",
+      qualityLabel: "Calidad",
+      optBase: "Normal (voz, rápido)",
+      optSmall: "Alta para canciones (descarga 240 MB)",
+      targetLabel: "Subtítulos en",
+      optSame: "Mismo idioma del audio",
+      optTargetEs: "Español (traducir)",
+      optTargetEn: "English (traducir)",
+      submit: "Generar subtítulos",
+      progressTitleInit: "Preparando…",
+      progressDetailInit: "Preparando el archivo…",
+      resultH2: "Subtítulos listos",
+      dlSrt: "Descargar SRT",
+      newJob: "Transcribir otro archivo",
+      defaultFile: "archivo",
+      defaultBase: "subtitulos",
+      errFormat: "Formato no permitido. Usa mp3, wav, m4a, aac, ogg, opus, flac, mp4, m4v, mov, webm o 3gp.",
+      errEmpty: "El archivo está vacío.",
+      errTooBig: "El archivo es demasiado grande. El máximo es 300 MB.",
+      errTooLong: "El archivo dura {time}. El máximo es 10 minutos.",
+      errNoAudio: "Tu navegador no puede leer audio. Usa Chrome o Safari actualizado.",
+      errDecode: "No se pudo leer el audio de este archivo en este navegador. Prueba con mp3, wav, m4a o mp4.",
+      errTranscribeGeneric: "Ocurrió un error al transcribir el archivo.",
+      errWorkerPrepare: "Ocurrió un error al preparar la transcripción.",
+      errPrepare: "No se pudo preparar el archivo.",
+      errModelDownload: "No se pudo descargar el modelo. Revisa tu conexión a internet e inténtalo de nuevo.",
+      errTranscribe: "Error al transcribir.",
+      statusLoadingModel: "Preparando el modelo de voz…",
+      detailLoadingModel: "La primera vez se descarga el modelo ({size}). Después queda guardado en tu teléfono.",
+      sizeSmall: "unos 240 MB",
+      sizeBase: "unos 80 MB",
+      statusLoadingTranslator: "Preparando el traductor…",
+      detailLoadingTranslator: "La primera vez se descarga el traductor (unos 115 MB). Después queda guardado en tu teléfono.",
+      statusDetecting: "Detectando el idioma…",
+      detailDetecting: "Un momento.",
+      statusTranscribing: "Transcribiendo…",
+      downloadTranslator: "Descargando el traductor…",
+      downloadSpeech: "Descargando el modelo de voz…",
+      downloadDetail: "{pct}% (solo la primera vez)",
+      translating: "Traduciendo al {lang}…",
+      translatingDetail: "Frases: {done} de {total}",
+      metaLanguage: "Idioma: {lang}",
+      metaTranslated: "Traducido al {lang}",
+      metaNotTranslated: "Sin traducir: solo se traduce entre español e inglés",
+      metaDuration: "Duración: {time}",
+      metaSegments: "{n} segmentos",
+      metaSegmentOne: "1 segmento",
+      emptySegments: "No se detectó voz en el archivo. Prueba con otro idioma o revisa que el audio tenga sonido.",
+      statusPreparing: "Preparando el audio…",
+      detailReading: "Leyendo el archivo.",
+      lang_es: "español",
+      lang_en: "inglés",
+      lang_pt: "portugués",
+      lang_fr: "francés",
+      lang_it: "italiano",
+      lang_de: "alemán",
+    },
+    en: {
+      title: "Automatic subtitles",
+      langLabel: "Language",
+      langAria: "Page language",
+      langAuto: "Automatic",
+      langEs: "Español",
+      langEn: "English",
+      themeLabel: "Theme",
+      themeAria: "Page theme",
+      themeLight: "Light",
+      themeDark: "Dark",
+      themeAuto: "Automatic",
+      heroP: "Upload an audio or video file in Spanish or English and download its subtitles in SRT, VTT or TXT.",
+      heroNote: "Runs in your browser with Whisper. Your file is not uploaded to any server.",
+      dropTitle: "Choose your file",
+      dropSub: "tap here",
+      dropHint: "mp3, wav, m4a, aac, ogg, opus, flac, mp4, m4v, mov, webm or 3gp · up to 10 minutes",
+      fileInputAria: "Choose an audio or video file",
+      removeFile: "Remove",
+      removeFileAria: "Remove file",
+      audioLangLabel: "Audio language",
+      optAuto: "Detect automatically",
+      optEs: "Spanish",
+      optEn: "English",
+      qualityLabel: "Quality",
+      optBase: "Normal (speech, fast)",
+      optSmall: "High for songs (downloads 240 MB)",
+      targetLabel: "Subtitles in",
+      optSame: "Same language as the audio",
+      optTargetEs: "Spanish (translate)",
+      optTargetEn: "English (translate)",
+      submit: "Generate subtitles",
+      progressTitleInit: "Preparing…",
+      progressDetailInit: "Preparing the file…",
+      resultH2: "Subtitles ready",
+      dlSrt: "Download SRT",
+      newJob: "Transcribe another file",
+      defaultFile: "file",
+      defaultBase: "subtitles",
+      errFormat: "Format not allowed. Use mp3, wav, m4a, aac, ogg, opus, flac, mp4, m4v, mov, webm or 3gp.",
+      errEmpty: "The file is empty.",
+      errTooBig: "The file is too large. The maximum is 300 MB.",
+      errTooLong: "The file is {time} long. The maximum is 10 minutes.",
+      errNoAudio: "Your browser cannot read audio. Use an up-to-date Chrome or Safari.",
+      errDecode: "The audio in this file could not be read by this browser. Try mp3, wav, m4a or mp4.",
+      errTranscribeGeneric: "An error occurred while transcribing the file.",
+      errWorkerPrepare: "An error occurred while preparing the transcription.",
+      errPrepare: "The file could not be prepared.",
+      errModelDownload: "The model could not be downloaded. Check your internet connection and try again.",
+      errTranscribe: "Error while transcribing.",
+      statusLoadingModel: "Preparing the speech model…",
+      detailLoadingModel: "The first time, the model is downloaded ({size}). After that it stays saved on your device.",
+      sizeSmall: "about 240 MB",
+      sizeBase: "about 80 MB",
+      statusLoadingTranslator: "Preparing the translator…",
+      detailLoadingTranslator: "The first time, the translator is downloaded (about 115 MB). After that it stays saved on your device.",
+      statusDetecting: "Detecting the language…",
+      detailDetecting: "One moment.",
+      statusTranscribing: "Transcribing…",
+      downloadTranslator: "Downloading the translator…",
+      downloadSpeech: "Downloading the speech model…",
+      downloadDetail: "{pct}% (first time only)",
+      translating: "Translating into {lang}…",
+      translatingDetail: "Sentences: {done} of {total}",
+      metaLanguage: "Language: {lang}",
+      metaTranslated: "Translated into {lang}",
+      metaNotTranslated: "Not translated: only Spanish and English are supported",
+      metaDuration: "Duration: {time}",
+      metaSegments: "{n} segments",
+      metaSegmentOne: "1 segment",
+      emptySegments: "No speech was detected in the file. Try another language or check that the audio has sound.",
+      statusPreparing: "Preparing the audio…",
+      detailReading: "Reading the file.",
+      lang_es: "Spanish",
+      lang_en: "English",
+      lang_pt: "Portuguese",
+      lang_fr: "French",
+      lang_it: "Italian",
+      lang_de: "German",
+    },
+  };
+  let uiLang = "es";
+  function t(key, params) {
+    let s = (I18N[uiLang] && I18N[uiLang][key]) || I18N.es[key] || key;
+    if (params) {
+      Object.keys(params).forEach((k) => {
+        s = s.replace("{" + k + "}", params[k]);
+      });
+    }
+    return s;
+  }
+  function systemLang() {
+    const list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "es"];
+    const first = String(list[0] || "es").toLowerCase();
+    return first.indexOf("es") === 0 ? "es" : "en";
+  }
+
   const $ = (id) => document.getElementById(id);
   const dropzone = $("dropzone");
   const fileInput = $("fileInput");
@@ -56,6 +235,45 @@
   const dlTxt = $("dlTxt");
   const newJobBtn = $("newJobBtn");
   const themeSelect = $("themeSelect");
+  const uiLangSelect = $("uiLangSelect");
+
+  // Page language: a saved choice or the system language.
+  let lastResultData = null;
+  function savedUiLang() {
+    try {
+      return localStorage.getItem("uiLang") || "auto";
+    } catch (_) {
+      return "auto";
+    }
+  }
+  function applyLanguage(pref) {
+    uiLang = pref === "es" || pref === "en" ? pref : systemLang();
+    document.documentElement.lang = uiLang;
+    document.title = t("title");
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      el.textContent = t(el.getAttribute("data-i18n"));
+    });
+    document.querySelectorAll("[data-i18n-aria]").forEach((el) => {
+      el.setAttribute("aria-label", t(el.getAttribute("data-i18n-aria")));
+    });
+    uiLangSelect.setAttribute("aria-label", t("langAria"));
+    if (uiLangSelect.value !== pref) uiLangSelect.value = pref;
+    // Refresh the shown result text if there is one.
+    if (lastResultData && !resultCard.classList.contains("hidden")) renderResult(lastResultData);
+  }
+  applyLanguage(savedUiLang());
+  uiLangSelect.addEventListener("change", () => {
+    const pref = uiLangSelect.value;
+    try {
+      localStorage.setItem("uiLang", pref);
+    } catch (_) {}
+    applyLanguage(pref);
+  });
+  if (typeof window.addEventListener === "function") {
+    window.addEventListener("languagechange", () => {
+      if (savedUiLang() === "auto") applyLanguage("auto");
+    });
+  }
 
   // Theme: light, dark or follow the system. The choice is saved in the browser.
   const darkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
@@ -91,7 +309,7 @@
   let selectedName = null;
   let busy = false;
   let worker = null;
-  let resultBaseName = "subtitulos";
+  let resultBaseName = "subtitles";
   let currentSegments = [];
   let currentDuration = 0;
   let audioUrl = null;
@@ -109,8 +327,8 @@
   }
 
   function languageName(code) {
-    const names = { es: "español", en: "inglés", pt: "portugués", fr: "francés", it: "italiano", de: "alemán" };
-    return names[code] || code;
+    const key = "lang_" + code;
+    return (I18N[uiLang] && I18N[uiLang][key]) || I18N.es[key] || code;
   }
 
   function showError(message) {
@@ -152,7 +370,7 @@
 
   // Some phones give files without an extension or with a MIME-only type.
   function nameForFile(file) {
-    const name = file.name || "archivo";
+    const name = file.name || t("defaultFile");
     const dot = name.lastIndexOf(".");
     const ext = dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
     if (ALLOWED_EXTS.includes(ext)) return name;
@@ -170,17 +388,17 @@
     const uploadName = nameForFile(file);
     if (!isAllowedExt(uploadName)) {
       resetSelection();
-      showError("Formato no permitido. Usa mp3, wav, m4a, aac, ogg, opus, flac, mp4, m4v, mov, webm o 3gp.");
+      showError(t("errFormat"));
       return;
     }
     if (file.size === 0) {
       resetSelection();
-      showError("El archivo está vacío.");
+      showError(t("errEmpty"));
       return;
     }
     if (file.size > MAX_BYTES) {
       resetSelection();
-      showError("El archivo es demasiado grande. El máximo es 300 MB.");
+      showError(t("errTooBig"));
       return;
     }
 
@@ -208,7 +426,7 @@
         fileInfo.textContent = formatBytes(file.size) + " · " + formatTime(d);
         if (d > MAX_DURATION) {
           submitBtn.disabled = true;
-          showError("El archivo dura " + formatTime(d) + ". El máximo es 10 minutos.");
+          showError(t("errTooLong", { time: formatTime(d) }));
           return;
         }
       }
@@ -249,7 +467,7 @@
   async function decodeAudio(file) {
     const bytes = await file.arrayBuffer();
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) throw new Error("Tu navegador no puede leer audio. Usa Chrome o Safari actualizado.");
+    if (!AudioCtx) throw new Error(t("errNoAudio"));
     const ctx = new AudioCtx();
     let buffer;
     try {
@@ -259,7 +477,7 @@
       });
     } catch (_) {
       if (ctx.close) ctx.close();
-      throw new Error("No se pudo leer el audio de este archivo en este navegador. Prueba con mp3, wav, m4a o mp4.");
+      throw new Error(t("errDecode"));
     }
     if (ctx.close) ctx.close();
 
@@ -286,43 +504,37 @@
     const msg = event.data || {};
     if (msg.type === "status") {
       if (msg.stage === "loading_model") {
-        progressTitle.textContent = "Preparando el modelo de voz…";
-        const size = modelSelect.value === "small" ? "unos 240 MB" : "unos 80 MB";
-        progressDetail.textContent = "La primera vez se descarga el modelo (" + size + "). Después queda guardado en tu teléfono.";
+        progressTitle.textContent = t("statusLoadingModel");
+        const size = modelSelect.value === "small" ? t("sizeSmall") : t("sizeBase");
+        progressDetail.textContent = t("detailLoadingModel", { size });
         setProgress(2);
       } else if (msg.stage === "loading_translator") {
-        progressTitle.textContent = "Preparando el traductor…";
-        progressDetail.textContent = "La primera vez se descarga el traductor (unos 115 MB). Después queda guardado en tu teléfono.";
+        progressTitle.textContent = t("statusLoadingTranslator");
+        progressDetail.textContent = t("detailLoadingTranslator");
         setProgress(2);
       } else if (msg.stage === "detecting") {
-        progressTitle.textContent = "Detectando el idioma…";
-        progressDetail.textContent = "Un momento.";
+        progressTitle.textContent = t("statusDetecting");
+        progressDetail.textContent = t("detailDetecting");
       } else if (msg.stage === "transcribing") {
-        progressTitle.textContent = "Transcribiendo…";
+        progressTitle.textContent = t("statusTranscribing");
         progressDetail.textContent = "0%";
         setProgress(5);
       }
     } else if (msg.type === "download") {
-      if (msg.kind === "translation") {
-        progressTitle.textContent = "Descargando el traductor…";
-        progressDetail.textContent = msg.progress + "% (solo la primera vez)";
-        setProgress(Math.max(2, Math.min(45, msg.progress * 0.45)));
-      } else {
-        progressTitle.textContent = "Descargando el modelo de voz…";
-        progressDetail.textContent = msg.progress + "% (solo la primera vez)";
-        setProgress(Math.max(2, Math.min(45, msg.progress * 0.45)));
-      }
+      progressTitle.textContent = msg.kind === "translation" ? t("downloadTranslator") : t("downloadSpeech");
+      progressDetail.textContent = t("downloadDetail", { pct: msg.progress });
+      setProgress(Math.max(2, Math.min(45, msg.progress * 0.45)));
     } else if (msg.type === "translating") {
       const total = msg.total || 1;
       const pct = Math.round(5 + Math.min(1, msg.done / total) * 94);
-      progressTitle.textContent = "Traduciendo al " + languageName(msg.target) + "…";
-      progressDetail.textContent = "Frases: " + msg.done + " de " + total;
+      progressTitle.textContent = t("translating", { lang: languageName(msg.target) });
+      progressDetail.textContent = t("translatingDetail", { done: msg.done, total });
       setProgress(pct);
     } else if (msg.type === "progress") {
       const pct = currentDuration > 0 ? Math.min(1, msg.time / currentDuration) : 0;
       const shown = Math.round(5 + pct * 94);
       setProgress(shown);
-      progressTitle.textContent = "Transcribiendo…";
+      progressTitle.textContent = t("statusTranscribing");
       progressDetail.textContent = shown + "%";
     } else if (msg.type === "result") {
       busy = false;
@@ -333,30 +545,31 @@
       stopWorker();
       progressCard.classList.add("hidden");
       submitBtn.disabled = !selectedFile;
-      showError(msg.message || "Ocurrió un error al transcribir el archivo.");
+      showError(msg.code === "modelDownload" ? t("errModelDownload") : (msg.message || t("errTranscribeGeneric")));
     }
   }
 
   function renderResult(data) {
+    lastResultData = data;
     currentSegments = data.segments || [];
     currentDuration = data.duration || 0;
 
     const parts = [];
-    if (data.detected_language) parts.push("Idioma: " + languageName(data.detected_language));
+    if (data.detected_language) parts.push(t("metaLanguage", { lang: languageName(data.detected_language) }));
     if (data.translation && data.translation.applied && data.target_language) {
-      parts.push("Traducido al " + languageName(data.target_language));
+      parts.push(t("metaTranslated", { lang: languageName(data.target_language) }));
     } else if (data.translation && data.translation.reason === "unsupported") {
-      parts.push("Sin traducir: solo se traduce entre español e inglés");
+      parts.push(t("metaNotTranslated"));
     }
-    if (isFinite(currentDuration)) parts.push("Duración: " + formatTime(currentDuration));
-    parts.push(currentSegments.length + " segmentos");
+    if (isFinite(currentDuration)) parts.push(t("metaDuration", { time: formatTime(currentDuration) }));
+    parts.push(currentSegments.length === 1 ? t("metaSegmentOne") : t("metaSegments", { n: currentSegments.length }));
     resultMeta.textContent = parts.join(" · ");
 
     segmentsList.innerHTML = "";
     if (currentSegments.length === 0) {
       const p = document.createElement("p");
       p.className = "segment-empty";
-      p.textContent = "No se detectó voz en el archivo. Prueba con otro idioma o revisa que el audio tenga sonido.";
+      p.textContent = t("emptySegments");
       segmentsList.appendChild(p);
     } else {
       currentSegments.forEach((seg) => {
@@ -374,9 +587,10 @@
       });
     }
 
-    const rawName = selectedName || "subtitulos";
+    const defaultBase = t("defaultBase");
+    const rawName = selectedName || defaultBase;
     const dot = rawName.lastIndexOf(".");
-    resultBaseName = (dot > 0 ? rawName.slice(0, dot) : rawName) || "subtitulos";
+    resultBaseName = (dot > 0 ? rawName.slice(0, dot) : rawName) || defaultBase;
 
     progressCard.classList.add("hidden");
     resultCard.classList.remove("hidden");
@@ -390,14 +604,14 @@
     busy = true;
     submitBtn.disabled = true;
     progressCard.classList.remove("hidden");
-    progressTitle.textContent = "Preparando el audio…";
-    progressDetail.textContent = "Leyendo el archivo.";
+    progressTitle.textContent = t("statusPreparing");
+    progressDetail.textContent = t("detailReading");
     setProgress(1);
 
     try {
       const { audio, duration } = await decodeAudio(selectedFile);
       if (duration > MAX_DURATION + 0.5) {
-        throw new Error("El archivo dura " + formatTime(duration) + ". El máximo es 10 minutos.");
+        throw new Error(t("errTooLong", { time: formatTime(duration) }));
       }
       currentDuration = duration;
       stopWorker();
@@ -408,7 +622,7 @@
         stopWorker();
         progressCard.classList.add("hidden");
         submitBtn.disabled = !selectedFile;
-        showError((e && e.message) || "Ocurrió un error al preparar la transcripción.");
+        showError((e && e.message) || t("errWorkerPrepare"));
       };
       worker.postMessage(
         { type: "transcribe", audio, duration, language: languageSelect.value, model: modelSelect.value, target: targetSelect.value },
@@ -418,7 +632,7 @@
       busy = false;
       submitBtn.disabled = !selectedFile;
       progressCard.classList.add("hidden");
-      showError(err.message || "No se pudo preparar el archivo.");
+      showError(err.message || t("errPrepare"));
     }
   });
 

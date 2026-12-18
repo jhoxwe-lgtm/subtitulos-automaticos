@@ -66,7 +66,7 @@ html, body {
 
 .hero { text-align: center; margin-bottom: 28px; }
 
-.theme-bar { display: flex; justify-content: flex-end; margin-bottom: 10px; }
+.theme-bar { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 14px; margin-bottom: 10px; }
 .theme-pick { display: inline-flex; align-items: center; gap: 8px; }
 .theme-label { font-size: 0.85rem; color: var(--muted); }
 .theme-pick select { padding: 6px 10px; font-size: 0.85rem; }

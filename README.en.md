@@ -1,0 +1,222 @@
+# 🎬 Automatic subtitles
+
+[Español](README.md) · **English**
+
+**Upload an audio or video file and download its subtitles in SRT, VTT or TXT.**
+It works with Spanish and English, accepts files up to 10 minutes and runs Whisper
+directly in the browser: your file **is not uploaded to any server**.
+
+<p>
+  <img alt="HTML, CSS and JavaScript" src="https://img.shields.io/badge/HTML%20%2B%20CSS%20%2B%20JS-vanilla-f7df1e?logo=javascript&logoColor=000">
+  <img alt="Whisper in the browser" src="https://img.shields.io/badge/Whisper-in%20the%20browser-4f46e5">
+  <img alt="Cloudflare Worker" src="https://img.shields.io/badge/Cloudflare-Worker-f38020?logo=cloudflare&logoColor=fff">
+  <img alt="Python (server version)" src="https://img.shields.io/badge/Python-FastAPI-3776ab?logo=python&logoColor=fff">
+</p>
+
+> 🌐 **Demo:** [subtitulos-automaticos-6gxypk.freebuff.site](https://subtitulos-automaticos-6gxypk.freebuff.site)
+
+---
+
+## ✨ Features
+
+- 🎙️ **Automatic transcription** with Whisper for **Spanish and English**.
+- 🌍 **Language detection** on automatic, or choose the language yourself.
+- 🌐 **Optional translation:** generate subtitles in the same language as the audio, or translate them into Spanish or English with a local model in the browser (for example, English audio → Spanish subtitles).
+- 📥 **Three output formats:** SRT, VTT and TXT.
+- 📱 **Made for phones:** responsive layout and download through the system share sheet.
+- 🌓 **Light, dark or automatic theme:** the selector at the top changes the theme and remembers the choice. Automatic follows the system setting.
+- 🗣️ **Page in Spanish or English:** the language selector at the top changes the whole page and remembers the choice. Automatic uses the system language.
+- 🎚️ **Two quality levels:**
+  - **Normal** (`whisper-base`): fast and light, ideal for speech.
+  - **High for songs** (`whisper-small`): more accurate with music, downloads ~240 MB the first time.
+- 🔒 **Privacy:** the audio is decoded and transcribed on your device. Nothing is uploaded to a server.
+- ✅ **Checks:** allowed format, empty file, maximum size (300 MB) and maximum length (10 minutes).
+- 🧹 **Clean results:** removes markers like `[BLANK_AUDIO]` and typical invented phrases ("thanks for watching", "subscribe", etc.).
+- ✂️ **Readable segments:** splits long text into short lines and shares the time proportionally.
+
+### Allowed file formats
+
+Audio: `mp3` · `wav` · `m4a` · `m4b` · `aac` · `ogg` · `oga` · `opus` · `flac`
+
+Video: `mp4` · `m4v` · `mov` · `webm` · `3gp`
+
+Transcription uses the browser's decoder. If a file cannot be read (for example, some `.mkv`, `.avi` or `.wmv` files), convert it to `mp3`, `wav` or `mp4` first.
+
+### Limits
+
+| Limit | Value |
+| --- | --- |
+| Maximum length | 10 minutes (600 s) |
+| Maximum size | 300 MB |
+| Languages | Spanish, English or automatic |
+
+---
+
+## 🧠 How it works
+
+```
+Audio/video file
+        │
+        ▼
+┌──────────────────────────────┐
+│ Browser (app.js)             │
+│ • Checks format and length   │
+│ • Decodes with Web Audio     │
+│ • Converts to 16 kHz mono    │
+└──────────────┬───────────────┘
+               ▼  Web Worker
+┌──────────────────────────────┐
+│ transcribe-worker.js         │
+│ • Loads Whisper (q8, WASM)   │
+│ • Detects the language       │
+│ • Transcribes with per-line  │
+│   timestamps                 │
+│ • Cleans and splits segments │
+└──────────────┬───────────────┘
+               ▼
+        SRT · VTT · TXT
+```
+
+- **Whisper in the browser** thanks to [Transformers.js](https://huggingface.co/docs/transformers.js) and `onnxruntime-web` with WebAssembly (`q8` quantization). WebGPU was tested and gave wrong results, so WASM is used.
+- **Cloudflare Worker** (`site/worker.js`) serves the static files and adds the `COOP`/`COEP`/`CORP` headers so WebAssembly can use several threads (`crossOriginIsolated`).
+- **Own language detection:** Transformers.js defaults to English, so the worker reads the *logits* of the first decoder step and picks the best language token.
+- **Timing:** `q8` models do not include cross-attention and do not allow word timestamps; that is why long segments are split by sentences and time is shared by text length.
+- **Nothing leaves the device:** the file is never sent to a server; only the speech model is downloaded from Hugging Face the first time (then it stays in the browser cache).
+- **Local translation:** if you choose Spanish or English in "Subtitles in", after transcribing each sentence is translated with `Xenova/opus-mt-en-es` or `Xenova/opus-mt-es-en` (about 115 MB the first time per language). The text is not sent to any server either. Only Spanish ↔ English is supported: if the audio is in another language, subtitles stay in the original language and the app tells you.
+
+---
+
+## 🚀 Usage
+
+### 1. Online
+
+Open the [demo](https://subtitulos-automaticos-6gxypk.freebuff.site), choose your file, the language and the quality, and press **Generate subtitles**. When it finishes you can see the segments and download SRT, VTT or TXT.
+
+To translate, choose the output language in **Subtitles in** (for example, Spanish) and leave the audio language on "Detect automatically" or set the real language of the audio. Translation runs on your device after transcription.
+
+### 2. Locally (web app)
+
+Requirements: [Node.js](https://nodejs.org/) and `wrangler`.
+
+```bash
+# Downloads the ONNX Runtime files (~32 MB, not stored in git)
+bash site/scripts/fetch-ort.sh
+
+cd site
+npx wrangler dev --port 3000
+```
+
+Open `http://localhost:3000`.
+
+### 3. Publish on Cloudflare
+
+```bash
+bash site/scripts/fetch-ort.sh   # first time only
+cd site
+npx wrangler deploy
+```
+
+The project uses `site/wrangler.jsonc` (Worker + static assets with `run_worker_first`) and `site/sites-manifest.json` for the Sites manifest format.
+
+---
+
+## 🐍 Server version (Python, alternative)
+
+The repository root has an older version with **FastAPI + faster-whisper** that transcribes on the server. The web app in `site/` is the published one and does not depend on this code.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn server:app --host 127.0.0.1 --port 8000
+```
+
+- Interface at `http://localhost:8000`.
+- Environment variable: `WHISPER_MODEL` (default `small`).
+- Endpoints:
+  - `POST /api/jobs` — uploads a file (`file`, `language=auto|es|en`) and returns `{ "id": "..." }`.
+  - `GET /api/jobs/{id}` — status, progress and segments.
+  - `GET /api/jobs/{id}/download/{srt|vtt|txt}` — downloads the subtitles.
+- Jobs live in memory and in `data/jobs/`; they are deleted when the server restarts.
+- This version has no login and no per-user limits: use it only on your own machine (`127.0.0.1`) or behind a server with authentication. Do not publish it as is on the internet.
+
+---
+
+## 📁 Project structure
+
+```
+.
+├── LICENSE                   # MIT license
+├── README.md                 # Spanish README
+├── README.en.md              # This file
+├── requirements.txt          # Python version dependencies
+├── server.py                 # FastAPI API (server version)
+├── subtitles.py              # Builds SRT, VTT and TXT (Python)
+├── static/                   # Python version interface
+│   ├── index.html
+│   ├── app.js
+│   └── styles.css
+└── site/                     # Published web app (Whisper in the browser)
+    ├── worker.js             # Cloudflare Worker (COOP/COEP/CORP and security headers)
+    ├── wrangler.jsonc        # Wrangler configuration
+    ├── sites-manifest.json   # Sites manifest
+    ├── scripts/
+    │   └── fetch-ort.sh      # Downloads ONNX Runtime files and checks their SHA-256
+    └── public/
+        ├── index.html        # Interface
+        ├── styles.css        # Styles
+        ├── app.js            # Logic: language, theme, decoding, progress, formats, download
+        ├── theme.js          # Applies the saved theme before the page paints
+        ├── transcribe-worker.js  # Whisper in a Web Worker
+        ├── lib/transformers.js   # Bundled Transformers.js
+        └── ort/              # ONNX Runtime (downloaded, not in git)
+```
+
+---
+
+## 📝 Subtitle formats
+
+| Format | Use | Time example |
+| --- | --- | --- |
+| **SRT** | Most video players and editors | `00:00:01,250 --> 00:00:04,000` |
+| **VTT** | Web (`<track>` in HTML5) | `00:00:01.250 --> 00:00:04.000` |
+| **TXT** | Plain text, no times | — |
+
+---
+
+## 📄 License
+
+This project uses the [MIT](LICENSE) license. You can use, copy and modify it, as long as you keep the copyright notice and the license.
+
+---
+
+## 🔒 Security and privacy
+
+- **Your file is not uploaded:** the web app decodes and transcribes audio in the browser. Only the speech model from Hugging Face and the ONNX Runtime library are downloaded.
+- **No keys or private data in the repository:** the project uses no tokens, passwords or accounts. `.gitignore` excludes virtual environments, logs, job data, Wrangler cache and `.env` files.
+- **Verified downloads:** `site/scripts/fetch-ort.sh` downloads over HTTPS and compares every ONNX Runtime file with its known SHA-256 hash. If a file does not match, it is not saved.
+- **Security headers:** the Worker adds a CSP that only allows its own files and model downloads from Hugging Face, blocks the page from being shown inside another page (`X-Frame-Options` and `frame-ancestors`), requires HTTPS (`Strict-Transport-Security`) and adds `X-Content-Type-Options`, `Referrer-Policy` and `Permissions-Policy` (no camera, microphone or location), plus the headers needed for multi-threaded WebAssembly.
+- **Text stays text:** segments and file names are shown with `textContent`, without inserting HTML, so a file cannot inject code into the page.
+- **Validated formats:** only extensions from the allowed list are accepted, with a 300 MB and 10 minute limit.
+- **Python version:** the instructions bind it only to `127.0.0.1` and it has no authentication. Use it locally or behind a proxy with a login.
+
+---
+
+## ⚠️ Known limitations
+
+- **Songs:** Whisper is made for speech. With loud music, choruses or unclear voices it may get words wrong. For songs choose **High for songs** and pick the language **manually**.
+- **Translation:** only available between Spanish and English, done sentence by sentence (it can sound a bit literal) and the first time it downloads a model of about 115 MB. On phones, translating a long audio takes longer.
+- **Approximate times:** without word-level timestamps, timing is calculated per segment; very fast phrases may be slightly off.
+- **Slower first time:** the model must be downloaded (~80 MB for Normal, ~240 MB for High). After that it stays saved in the browser.
+- **Phone performance:** large models are slower and use more memory; on modest phones it can be slow.
+- **Browsers:** an up-to-date Chrome or Safari is needed (Web Audio + WebAssembly).
+
+---
+
+## 🧰 Technologies
+
+- [Transformers.js](https://huggingface.co/docs/transformers.js) + [ONNX Runtime Web](https://onnxruntime.ai/) — Whisper in the browser.
+- Hugging Face models: [`onnx-community/whisper-base`](https://huggingface.co/onnx-community/whisper-base) and [`onnx-community/whisper-small`](https://huggingface.co/onnx-community/whisper-small) for transcription; [`Xenova/opus-mt-en-es`](https://huggingface.co/Xenova/opus-mt-en-es) and [`Xenova/opus-mt-es-en`](https://huggingface.co/Xenova/opus-mt-es-en) for translation.
+- [Cloudflare Workers](https://workers.cloudflare.com/) — static hosting with headers for multi-threaded WebAssembly.
+- [FastAPI](https://fastapi.tiangolo.com/) + [faster-whisper](https://github.com/SYSTRAN/faster-whisper) — Python server version.
+- Plain HTML, CSS and JavaScript, no frontend frameworks.

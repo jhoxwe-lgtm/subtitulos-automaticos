@@ -353,9 +353,11 @@ self.onmessage = async (event) => {
     await transcribe(message);
   } catch (error) {
     let text = (error && error.message) || "Error al transcribir.";
+    let code = "transcribe";
     if (/fetch|network|load|download/i.test(text)) {
+      code = "modelDownload";
       text = "No se pudo descargar el modelo. Revisa tu conexión a internet e inténtalo de nuevo.";
     }
-    post({ type: "error", message: text });
+    post({ type: "error", code, message: text });
   }
 };
