@@ -54,6 +54,37 @@
   const dlVtt = $("dlVtt");
   const dlTxt = $("dlTxt");
   const newJobBtn = $("newJobBtn");
+  const themeSelect = $("themeSelect");
+
+  // Theme: light, dark or follow the system. The choice is saved in the browser.
+  const darkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  function savedTheme() {
+    try {
+      return localStorage.getItem("theme") || "auto";
+    } catch (_) {
+      return "auto";
+    }
+  }
+  function applyTheme(pref) {
+    const dark = pref === "dark" || (pref === "auto" && !!(darkQuery && darkQuery.matches));
+    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+    if (themeSelect.value !== pref) themeSelect.value = pref;
+  }
+  applyTheme(savedTheme());
+  themeSelect.addEventListener("change", () => {
+    const pref = themeSelect.value;
+    try {
+      localStorage.setItem("theme", pref);
+    } catch (_) {}
+    applyTheme(pref);
+  });
+  if (darkQuery) {
+    const onSystemTheme = () => {
+      if (savedTheme() === "auto") applyTheme("auto");
+    };
+    if (darkQuery.addEventListener) darkQuery.addEventListener("change", onSystemTheme);
+    else if (darkQuery.addListener) darkQuery.addListener(onSystemTheme);
+  }
 
   let selectedFile = null;
   let selectedName = null;

@@ -21,6 +21,7 @@ directamente en el navegador: tu archivo **no se sube a ningún servidor**.
 - 🌍 **Detección de idioma** automática, o elige el idioma a mano.
 - 📥 **Tres formatos de salida:** SRT, VTT y TXT.
 - 📱 **Pensado para el teléfono:** diseño adaptable y descarga con el menú de compartir del sistema.
+- 🌓 **Tema claro, oscuro o automático:** el selector de la parte superior cambia el tema y recuerda la elección. En automático sigue el ajuste del sistema.
 - 🎚️ **Dos calidades:**
   - **Normal** (`whisper-base`): rápida y ligera, ideal para voz.
   - **Alta para canciones** (`whisper-small`): más precisa con música, descarga ~240 MB la primera vez.
