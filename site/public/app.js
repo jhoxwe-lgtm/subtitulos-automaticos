@@ -3,7 +3,7 @@
 
   const MAX_DURATION = 600;
   const MAX_BYTES = 300 * 1024 * 1024;
-  const ALLOWED_EXTS = ["mp3", "wav", "m4a", "mp4", "mov", "webm"];
+  const ALLOWED_EXTS = ["mp3", "wav", "m4a", "m4b", "aac", "ogg", "oga", "opus", "flac", "mp4", "m4v", "mov", "webm", "3gp"];
   const MIME_EXTS = {
     "audio/mpeg": "mp3",
     "audio/mp3": "mp3",
@@ -17,6 +17,17 @@
     "video/quicktime": "mov",
     "video/webm": "webm",
     "audio/webm": "webm",
+    "audio/ogg": "ogg",
+    "application/ogg": "ogg",
+    "audio/opus": "opus",
+    "audio/flac": "flac",
+    "audio/x-flac": "flac",
+    "audio/aac": "aac",
+    "audio/x-m4b": "m4b",
+    "audio/m4b": "m4b",
+    "video/x-m4v": "m4v",
+    "video/3gpp": "3gp",
+    "audio/3gpp": "3gp",
   };
 
   const $ = (id) => document.getElementById(id);
@@ -127,7 +138,7 @@
     const uploadName = nameForFile(file);
     if (!isAllowedExt(uploadName)) {
       resetSelection();
-      showError("Formato no permitido. Usa mp3, wav, m4a, mp4, mov o webm.");
+      showError("Formato no permitido. Usa mp3, wav, m4a, aac, ogg, opus, flac, mp4, m4v, mov, webm o 3gp.");
       return;
     }
     if (file.size === 0) {
@@ -147,7 +158,7 @@
     audioUrl = URL.createObjectURL(file);
 
     const ext = uploadName.split(".").pop().toLowerCase();
-    const isVideo = ["mp4", "mov", "webm"].includes(ext) && (file.type.startsWith("video/") || ext !== "webm");
+    const isVideo = ["mp4", "m4v", "mov", "webm", "3gp"].includes(ext) && (file.type.startsWith("video/") || ext !== "webm");
     fileTypeIcon.textContent = isVideo ? "▶" : "♪";
     fileName.textContent = uploadName;
     fileInfo.textContent = formatBytes(file.size);

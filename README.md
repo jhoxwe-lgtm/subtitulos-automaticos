@@ -31,7 +31,11 @@ directamente en el navegador: tu archivo **no se sube a ningún servidor**.
 
 ### Formatos de archivo permitidos
 
-`mp3` · `wav` · `m4a` · `mp4` · `mov` · `webm`
+Audio: `mp3` · `wav` · `m4a` · `m4b` · `aac` · `ogg` · `oga` · `opus` · `flac`
+
+Video: `mp4` · `m4v` · `mov` · `webm` · `3gp`
+
+La transcripción usa el decodificador del navegador. Si un archivo no se puede leer (por ejemplo, algunos `.mkv`, `.avi` o `.wmv`), conviene convertirlo a `mp3`, `wav` o `mp4`.
 
 ### Límites
 
