@@ -143,6 +143,7 @@ uvicorn server:app --host 127.0.0.1 --port 8000
 
 ```
 .
+├── LICENSE                   # Licencia MIT
 ├── README.md
 ├── requirements.txt          # Dependencias de la versión Python
 ├── server.py                 # API FastAPI (versión servidor)
@@ -175,6 +176,12 @@ uvicorn server:app --host 127.0.0.1 --port 8000
 | **SRT** | La mayoría de reproductores y editores de video | `00:00:01,250 --> 00:00:04,000` |
 | **VTT** | Web (`<track>` en HTML5) | `00:00:01.250 --> 00:00:04.000` |
 | **TXT** | Texto plano, sin tiempos | — |
+
+---
+
+## 📄 Licencia
+
+Este proyecto usa la licencia [MIT](LICENSE). Puedes usarlo, copiarlo y modificarlo, siempre que mantengas el aviso de copyright y la licencia.
 
 ---
 
