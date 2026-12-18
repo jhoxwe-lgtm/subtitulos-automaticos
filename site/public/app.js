@@ -44,7 +44,7 @@
       themeLight: "Claro",
       themeDark: "Oscuro",
       themeAuto: "Automático",
-      heroP: "Sube un audio o video en español o inglés y descarga sus subtítulos en SRT, VTT o TXT.",
+      heroP: "Sube un audio o video, o graba con tu micrófono, y descarga sus subtítulos en SRT, VTT o TXT.",
       heroNote: "Funciona en tu navegador con Whisper. Tu archivo no se sube a ningún servidor.",
       footerCopy: "© 2026 Jose Molina",
       footerCredits: "Hecho por Jose Molina con ayuda de Buffy (Freebuff)",
@@ -73,6 +73,32 @@
       resultH2: "Subtítulos listos",
       dlSrt: "Descargar SRT",
       newJob: "Transcribir otro archivo",
+      sourceTabsAria: "Elige cómo dar el audio",
+      tabFile: "Archivo",
+      tabFileDesc: "Sube un audio o video",
+      tabFileMeta: "MP3, WAV, M4A, MP4, MOV, WebM y más · máx. 300 MB · hasta 10 min",
+      tabRecord: "Grabar audio",
+      tabRecordDesc: "Graba con tu micrófono",
+      tabRecordMeta: "Hasta 10 minutos · se transcribe en tu navegador",
+      recordNote: "Graba una nota de voz y transcríbela aquí mismo. El audio no se sube a ningún servidor.",
+      recordStart: "Grabar",
+      recordStop: "Detener",
+      recordAria: "Grabar audio con el micrófono",
+      recordStopAria: "Detener la grabación",
+      recordStatusStarting: "Preparando el micrófono…",
+      recordStatusOn: "Grabando…",
+      recordConfirmText: "Grabación lista. ¿Quieres transcribirla?",
+      recordConfirm: "Sí, transcribir",
+      recordDiscard: "Descartar",
+      recordFileBase: "grabacion",
+      recordSaved: "{size} · {time}",
+      recordMaxReached: "Llegaste a los 10 minutos. La grabación se detuvo.",
+      errMicUnsupported: "Tu navegador no permite grabar audio. Usa Chrome, Edge o Safari actualizado.",
+      errMicPermission: "No diste permiso para usar el micrófono. Actívalo en tu navegador e inténtalo de nuevo.",
+      errMicNone: "No se encontró ningún micrófono. Conecta uno e inténtalo de nuevo.",
+      errMicGeneric: "No se pudo usar el micrófono.",
+      errRecordEmpty: "La grabación quedó vacía. Inténtalo de nuevo.",
+      playerAria: "Audio grabado con subtítulos",
       defaultFile: "archivo",
       defaultBase: "subtitulos",
       errFormat: "Formato no permitido. Usa mp3, wav, m4a, aac, ogg, opus, flac, mp4, m4v, mov, webm o 3gp.",
@@ -128,7 +154,7 @@
       themeLight: "Light",
       themeDark: "Dark",
       themeAuto: "Automatic",
-      heroP: "Upload an audio or video file in Spanish or English and download its subtitles in SRT, VTT or TXT.",
+      heroP: "Upload an audio or video file, or record with your microphone, and download its subtitles in SRT, VTT or TXT.",
       heroNote: "Runs in your browser with Whisper. Your file is not uploaded to any server.",
       footerCopy: "© 2026 Jose Molina",
       footerCredits: "Made by Jose Molina with help from Buffy (Freebuff)",
@@ -157,6 +183,32 @@
       resultH2: "Subtitles ready",
       dlSrt: "Download SRT",
       newJob: "Transcribe another file",
+      sourceTabsAria: "Choose how to add the audio",
+      tabFile: "File",
+      tabFileDesc: "Upload an audio or video",
+      tabFileMeta: "MP3, WAV, M4A, MP4, MOV, WebM and more · max. 300 MB · up to 10 min",
+      tabRecord: "Record audio",
+      tabRecordDesc: "Record with your microphone",
+      tabRecordMeta: "Up to 10 minutes · transcribed in your browser",
+      recordNote: "Record a voice note and transcribe it right here. The audio is not uploaded to any server.",
+      recordStart: "Record",
+      recordStop: "Stop",
+      recordAria: "Record audio with the microphone",
+      recordStopAria: "Stop recording",
+      recordStatusStarting: "Getting the microphone ready…",
+      recordStatusOn: "Recording…",
+      recordConfirmText: "Recording ready. Do you want to transcribe it?",
+      recordConfirm: "Yes, transcribe",
+      recordDiscard: "Discard",
+      recordFileBase: "recording",
+      recordSaved: "{size} · {time}",
+      recordMaxReached: "You reached the 10-minute limit. The recording stopped.",
+      errMicUnsupported: "Your browser cannot record audio. Use an up-to-date Chrome, Edge or Safari.",
+      errMicPermission: "You did not allow microphone access. Allow it in your browser and try again.",
+      errMicNone: "No microphone was found. Connect one and try again.",
+      errMicGeneric: "The microphone could not be used.",
+      errRecordEmpty: "The recording is empty. Try again.",
+      playerAria: "Recorded audio with subtitles",
       defaultFile: "file",
       defaultBase: "subtitles",
       errFormat: "Format not allowed. Use mp3, wav, m4a, aac, ogg, opus, flac, mp4, m4v, mov, webm or 3gp.",
@@ -244,6 +296,38 @@
   const newJobBtn = $("newJobBtn");
   const themeSelect = $("themeSelect");
   const uiLangSelect = $("uiLangSelect");
+  const tabFile = $("tabFile");
+  const tabRecord = $("tabRecord");
+  const filePanel = $("filePanel");
+  const recordPanel = $("recordPanel");
+  const recordBtn = $("recordBtn");
+  const recordBtnLabel = $("recordBtnLabel");
+  const recordStopBtn = $("recordStopBtn");
+  const recordTimer = $("recordTimer");
+  const recordStatus = $("recordStatus");
+  const recordError = $("recordError");
+  const recordingBox = $("recordingBox");
+  const recordingName = $("recordingName");
+  const recordingInfo = $("recordingInfo");
+  const recordingAudio = $("recordingAudio");
+  const confirmRecordBtn = $("confirmRecordBtn");
+  const discardRecordBtn = $("discardRecordBtn");
+  const playerBox = $("playerBox");
+  const resultAudio = $("resultAudio");
+  const playerCaption = $("playerCaption");
+
+  // Recorder state.
+  let recBlob = null;
+  let recUrl = null;
+  let recName = null;
+  let recDuration = 0;
+  let isRecording = false;
+  let recordMaxReached = false;
+  let mediaStream = null;
+  let mediaRecorder = null;
+  let recChunks = [];
+  let recStartTime = 0;
+  let recTimerId = null;
 
   // Page language: a saved choice or the system language.
   let lastResultData = null;
@@ -268,6 +352,12 @@
     if (uiLangSelect.value !== pref) uiLangSelect.value = pref;
     // Refresh the shown result text if there is one.
     if (lastResultData && !resultCard.classList.contains("hidden")) renderResult(lastResultData);
+    if (recBlob) {
+      recordingInfo.textContent = t("recordSaved", { size: formatBytes(recBlob.size), time: formatTime(recDuration) });
+      if (recordMaxReached) recordStatus.textContent = t("recordMaxReached");
+    }
+    if (isRecording) recordStatus.textContent = t("recordStatusOn");
+    resultAudio.setAttribute("aria-label", t("playerAria"));
   }
   applyLanguage(savedUiLang());
   uiLangSelect.addEventListener("change", () => {
@@ -321,6 +411,9 @@
   let currentSegments = [];
   let currentDuration = 0;
   let audioUrl = null;
+  let isRecordingSource = false;
+  let currentSourceName = null;
+  let segmentRows = [];
 
   function formatBytes(bytes) {
     if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + " KB";
@@ -363,13 +456,43 @@
     progressCard.classList.add("hidden");
     resultCard.classList.add("hidden");
     segmentsList.innerHTML = "";
+    segmentRows = [];
+    playerCaption.textContent = "";
+    playerBox.classList.add("hidden");
+    resultAudio.pause();
+    resultAudio.removeAttribute("src");
+    lastResultData = null;
     busy = false;
   }
 
   function resetAll() {
     resetResult();
     resetSelection();
+    isRecordingSource = false;
+    clearRecording();
+    setSourceMode("file");
   }
+
+  // The card has two tabs: upload a file or record with the microphone.
+  function setSourceMode(mode) {
+    if (isRecording) stopRecording();
+    const isRec = mode === "record";
+    tabFile.classList.toggle("is-active", !isRec);
+    tabRecord.classList.toggle("is-active", isRec);
+    tabFile.setAttribute("aria-selected", String(!isRec));
+    tabRecord.setAttribute("aria-selected", String(isRec));
+    tabFile.tabIndex = isRec ? -1 : 0;
+    tabRecord.tabIndex = isRec ? 0 : -1;
+    filePanel.classList.toggle("hidden", isRec);
+    recordPanel.classList.toggle("hidden", !isRec);
+    submitBtn.classList.toggle("hidden", isRec);
+    clearError();
+    clearRecordError();
+  }
+  tabFile.addEventListener("click", () => setSourceMode("file"));
+  tabRecord.addEventListener("click", () => setSourceMode("record"));
+  // Always start on the file option.
+  setSourceMode("file");
 
   function isAllowedExt(name) {
     const ext = name.split(".").pop().toLowerCase();
@@ -392,6 +515,8 @@
     if (busy) return;
     clearError();
     resultCard.classList.add("hidden");
+    if (recBlob || !recordingBox.classList.contains("hidden")) clearRecording();
+    isRecordingSource = false;
 
     const uploadName = nameForFile(file);
     if (!isAllowedExt(uploadName)) {
@@ -547,10 +672,14 @@
     } else if (msg.type === "result") {
       busy = false;
       stopWorker();
+      recordBtn.disabled = false;
+      submitBtn.disabled = !selectedFile;
       renderResult(msg);
     } else if (msg.type === "error") {
       busy = false;
       stopWorker();
+      recordBtn.disabled = false;
+      if (recBlob) confirmRecordBtn.disabled = false;
       progressCard.classList.add("hidden");
       submitBtn.disabled = !selectedFile;
       showError(msg.code === "modelDownload" ? t("errModelDownload") : (msg.message || t("errTranscribeGeneric")));
@@ -573,7 +702,9 @@
     parts.push(currentSegments.length === 1 ? t("metaSegmentOne") : t("metaSegments", { n: currentSegments.length }));
     resultMeta.textContent = parts.join(" · ");
 
+    const showPlayer = isRecordingSource && !!recUrl;
     segmentsList.innerHTML = "";
+    segmentRows = [];
     if (currentSegments.length === 0) {
       const p = document.createElement("p");
       p.className = "segment-empty";
@@ -582,7 +713,7 @@
     } else {
       currentSegments.forEach((seg) => {
         const row = document.createElement("div");
-        row.className = "segment";
+        row.className = "segment" + (showPlayer ? " clickable" : "");
         const time = document.createElement("span");
         time.className = "segment-time";
         time.textContent = formatTime(seg.start);
@@ -591,12 +722,31 @@
         text.textContent = seg.text;
         row.appendChild(time);
         row.appendChild(text);
+        if (showPlayer) {
+          row.addEventListener("click", () => {
+            resultAudio.currentTime = Math.max(0, seg.start);
+            const p = resultAudio.play();
+            if (p && typeof p.catch === "function") p.catch(() => {});
+            syncPlayer();
+          });
+        }
+        segmentRows.push(row);
         segmentsList.appendChild(row);
       });
     }
 
+    playerBox.classList.toggle("hidden", !showPlayer);
+    if (showPlayer) {
+      if (resultAudio.getAttribute("src") !== recUrl) resultAudio.src = recUrl;
+      resultAudio.setAttribute("aria-label", t("playerAria"));
+      syncPlayer();
+    } else {
+      playerCaption.textContent = "";
+      playerCaption.classList.remove("is-empty");
+    }
+
     const defaultBase = t("defaultBase");
-    const rawName = selectedName || defaultBase;
+    const rawName = currentSourceName || selectedName || defaultBase;
     const dot = rawName.lastIndexOf(".");
     resultBaseName = (dot > 0 ? rawName.slice(0, dot) : rawName) || defaultBase;
 
@@ -605,19 +755,40 @@
     resultCard.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  submitBtn.addEventListener("click", async () => {
-    if (busy || !selectedFile) return;
+  // Show the subtitle of the line that is playing right now.
+  function syncPlayer() {
+    const now = resultAudio.currentTime || 0;
+    let active = -1;
+    for (let i = 0; i < currentSegments.length; i++) {
+      const seg = currentSegments[i];
+      if (now >= seg.start && now < seg.end) {
+        active = i;
+        break;
+      }
+    }
+    for (let i = 0; i < segmentRows.length; i++) {
+      segmentRows[i].classList.toggle("active", i === active);
+    }
+    playerCaption.textContent = active >= 0 ? currentSegments[active].text : "";
+    playerCaption.classList.toggle("is-empty", active < 0);
+  }
+
+  async function startTranscription(file, name) {
+    if (busy || !file) return;
     clearError();
     resetResult();
     busy = true;
+    currentSourceName = name || null;
     submitBtn.disabled = true;
+    recordBtn.disabled = true;
+    confirmRecordBtn.disabled = true;
     progressCard.classList.remove("hidden");
     progressTitle.textContent = t("statusPreparing");
     progressDetail.textContent = t("detailReading");
     setProgress(1);
 
     try {
-      const { audio, duration } = await decodeAudio(selectedFile);
+      const { audio, duration } = await decodeAudio(file);
       if (duration > MAX_DURATION + 0.5) {
         throw new Error(t("errTooLong", { time: formatTime(duration) }));
       }
@@ -630,6 +801,8 @@
         stopWorker();
         progressCard.classList.add("hidden");
         submitBtn.disabled = !selectedFile;
+        recordBtn.disabled = false;
+        if (recBlob) confirmRecordBtn.disabled = false;
         showError((e && e.message) || t("errWorkerPrepare"));
       };
       worker.postMessage(
@@ -639,10 +812,237 @@
     } catch (err) {
       busy = false;
       submitBtn.disabled = !selectedFile;
+      recordBtn.disabled = false;
+      if (recBlob) confirmRecordBtn.disabled = false;
       progressCard.classList.add("hidden");
       showError(err.message || t("errPrepare"));
     }
+  }
+
+  submitBtn.addEventListener("click", () => {
+    if (!selectedFile) return;
+    startTranscription(selectedFile, selectedName);
   });
+
+  // Microphone recorder.
+  function showRecordError(message) {
+    recordError.textContent = message;
+    recordError.classList.remove("hidden");
+  }
+
+  function clearRecordError() {
+    recordError.textContent = "";
+    recordError.classList.add("hidden");
+  }
+
+  function stopMicTracks() {
+    if (mediaStream) {
+      mediaStream.getTracks().forEach((track) => track.stop());
+      mediaStream = null;
+    }
+  }
+
+  function recordingExtension(type) {
+    const value = (type || "").toLowerCase();
+    if (value.indexOf("mp4") !== -1) return "m4a";
+    if (value.indexOf("ogg") !== -1) return "ogg";
+    return "webm";
+  }
+
+  function clearRecording() {
+    isRecording = false;
+    if (recTimerId) {
+      clearInterval(recTimerId);
+      recTimerId = null;
+    }
+    stopMicTracks();
+    mediaRecorder = null;
+    recChunks = [];
+    if (recUrl) {
+      URL.revokeObjectURL(recUrl);
+      recUrl = null;
+    }
+    recBlob = null;
+    recName = null;
+    recDuration = 0;
+    recordMaxReached = false;
+    recordingBox.classList.add("hidden");
+    recordTimer.classList.add("hidden");
+    recordTimer.textContent = "0:00";
+    recordStatus.classList.add("hidden");
+    recordStatus.classList.remove("is-live");
+    recordStatus.textContent = "";
+    recordBtn.classList.remove("hidden");
+    recordBtn.disabled = false;
+    recordStopBtn.classList.add("hidden");
+    recordBtnLabel.textContent = t("recordStart");
+    recordingAudio.removeAttribute("src");
+    clearRecordError();
+  }
+
+  function finishRecording() {
+    const seconds = Math.max(0, Math.min(MAX_DURATION, (Date.now() - recStartTime) / 1000));
+    recDuration = seconds;
+    if (recTimerId) {
+      clearInterval(recTimerId);
+      recTimerId = null;
+    }
+    stopMicTracks();
+    recordBtn.classList.remove("hidden");
+    recordBtn.disabled = false;
+    recordStopBtn.classList.add("hidden");
+    recordStatus.classList.remove("is-live");
+    recordTimer.classList.add("hidden");
+    const type = (mediaRecorder && mediaRecorder.mimeType) || "audio/webm";
+    const blob = new Blob(recChunks, { type });
+    recChunks = [];
+    mediaRecorder = null;
+    if (!blob.size || recDuration < 0.3) {
+      recordStatus.classList.add("hidden");
+      showRecordError(t("errRecordEmpty"));
+      return;
+    }
+    if (recordMaxReached) {
+      recordStatus.textContent = t("recordMaxReached");
+      recordStatus.classList.remove("hidden");
+    } else {
+      recordStatus.classList.add("hidden");
+    }
+    const d = new Date();
+    const pad2 = (n) => String(n).padStart(2, "0");
+    const stamp = "" + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + "-" + pad2(d.getHours()) + pad2(d.getMinutes()) + pad2(d.getSeconds());
+    recName = t("recordFileBase") + "-" + stamp + "." + recordingExtension(type);
+    recBlob = blob;
+    if (recUrl) URL.revokeObjectURL(recUrl);
+    recUrl = URL.createObjectURL(blob);
+    recordingName.textContent = recName;
+    recordingInfo.textContent = t("recordSaved", { size: formatBytes(blob.size), time: formatTime(recDuration) });
+    recordingAudio.src = recUrl;
+    recordingBox.classList.remove("hidden");
+    confirmRecordBtn.disabled = false;
+  }
+
+  function stopRecording() {
+    if (!isRecording) return;
+    isRecording = false;
+    if (recTimerId) {
+      clearInterval(recTimerId);
+      recTimerId = null;
+    }
+    try {
+      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        mediaRecorder.stop();
+        return;
+      }
+    } catch (_) {}
+    finishRecording();
+  }
+
+  async function startRecording() {
+    if (isRecording || busy) return;
+    clearRecordError();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof window.MediaRecorder === "undefined") {
+      showRecordError(t("errMicUnsupported"));
+      return;
+    }
+    resetResult();
+    isRecordingSource = false;
+    if (recBlob || !recordingBox.classList.contains("hidden")) clearRecording();
+    recordBtn.disabled = true;
+    recordStopBtn.classList.add("hidden");
+    recordStatus.textContent = t("recordStatusStarting");
+    recordStatus.classList.remove("is-live");
+    recordStatus.classList.remove("hidden");
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    } catch (err) {
+      recordBtn.disabled = false;
+      recordStatus.classList.add("hidden");
+      const name = err && err.name;
+      if (name === "NotAllowedError" || name === "SecurityError") showRecordError(t("errMicPermission"));
+      else if (name === "NotFoundError" || name === "DevicesNotFoundError" || name === "OverconstrainedError") showRecordError(t("errMicNone"));
+      else showRecordError(t("errMicGeneric"));
+      return;
+    }
+    mediaStream = stream;
+    const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"];
+    let mime = "";
+    for (const m of candidates) {
+      if (window.MediaRecorder.isTypeSupported && window.MediaRecorder.isTypeSupported(m)) {
+        mime = m;
+        break;
+      }
+    }
+    try {
+      mediaRecorder = mime ? new window.MediaRecorder(stream, { mimeType: mime }) : new window.MediaRecorder(stream);
+    } catch (_) {
+      stopMicTracks();
+      recordBtn.disabled = false;
+      recordStatus.classList.add("hidden");
+      showRecordError(t("errMicGeneric"));
+      return;
+    }
+    recChunks = [];
+    recordMaxReached = false;
+    mediaRecorder.ondataavailable = (e) => {
+      if (e.data && e.data.size) recChunks.push(e.data);
+    };
+    mediaRecorder.onerror = () => {
+      if (isRecording) stopRecording();
+      showRecordError(t("errMicGeneric"));
+    };
+    mediaRecorder.onstop = finishRecording;
+    try {
+      mediaRecorder.start(250);
+    } catch (_) {
+      stopMicTracks();
+      mediaRecorder = null;
+      recordBtn.disabled = false;
+      recordStatus.classList.add("hidden");
+      showRecordError(t("errMicGeneric"));
+      return;
+    }
+    isRecording = true;
+    recStartTime = Date.now();
+    recordBtnLabel.textContent = t("recordStop");
+    recordBtn.classList.add("hidden");
+    recordStopBtn.classList.remove("hidden");
+    recordTimer.textContent = "0:00";
+    recordTimer.classList.remove("hidden");
+    recordStatus.textContent = t("recordStatusOn");
+    recordStatus.classList.add("is-live");
+    recordStatus.classList.remove("hidden");
+    recTimerId = setInterval(() => {
+      const seconds = (Date.now() - recStartTime) / 1000;
+      recordTimer.textContent = formatTime(seconds);
+      if (seconds >= MAX_DURATION) {
+        recordMaxReached = true;
+        stopRecording();
+      }
+    }, 200);
+  }
+
+  recordBtn.addEventListener("click", () => {
+    if (!isRecording) startRecording();
+  });
+  recordStopBtn.addEventListener("click", () => stopRecording());
+  confirmRecordBtn.addEventListener("click", () => {
+    if (busy || !recBlob) return;
+    clearRecordError();
+    resetSelection();
+    recordingBox.classList.add("hidden");
+    isRecordingSource = true;
+    const file = new File([recBlob], recName || (t("recordFileBase") + ".webm"), { type: recBlob.type || "audio/webm" });
+    startTranscription(file, recName);
+  });
+  discardRecordBtn.addEventListener("click", () => {
+    if (busy || isRecording) return;
+    clearRecording();
+    isRecordingSource = false;
+  });
+  resultAudio.addEventListener("timeupdate", syncPlayer);
+  resultAudio.addEventListener("seeked", syncPlayer);
 
   newJobBtn.addEventListener("click", () => {
     stopWorker();

@@ -30,7 +30,7 @@
         </label>
       </div>
       <h1 data-i18n="title">Subtítulos automáticos</h1>
-      <p data-i18n="heroP">Sube un audio o video en español o inglés y descarga sus subtítulos en SRT, VTT o TXT.</p>
+      <p data-i18n="heroP">Sube un audio o video, o graba con tu micrófono, y descarga sus subtítulos en SRT, VTT o TXT.</p>
       <p class="hero-note">
         <svg class="hero-note-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Zm-1.2 14.3-3.5-3.5 1.4-1.4 2.1 2.1 4.9-4.9 1.4 1.4-6.3 6.3Z"/></svg>
         <span data-i18n="heroNote">Funciona en tu navegador con Whisper. Tu archivo no se sube a ningún servidor.</span>
@@ -38,21 +38,70 @@
     </header>
 
     <section class="card" id="formCard">
-      <label id="dropzone" class="dropzone">
-        <span class="drop-icon" aria-hidden="true">↑</span>
-        <span class="drop-title" data-i18n="dropTitle">Elige tu archivo</span>
-        <span class="drop-sub" data-i18n="dropSub">toca aquí</span>
-        <span class="drop-hint" data-i18n="dropHint">mp3, wav, m4a, aac, ogg, opus, flac, mp4, m4v, mov, webm o 3gp · máximo 10 minutos</span>
-        <input type="file" id="fileInput" class="dropzone-input" accept="audio/*,video/*,.mp3,.wav,.m4a,.m4b,.aac,.ogg,.oga,.opus,.flac,.mp4,.m4v,.mov,.webm,.3gp" aria-label="Elegir archivo de audio o video" data-i18n-aria="fileInputAria">
-      </label>
+      <div class="source-tabs" role="tablist" aria-label="Elige cómo dar el audio" data-i18n-aria="sourceTabsAria">
+        <button type="button" id="tabFile" class="source-tab is-active" role="tab" aria-selected="true" aria-controls="filePanel">
+          <span class="source-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" focusable="false"><path fill="currentColor" d="M11 16V7.8L7.9 10.9 6.5 9.5 12 4l5.5 5.5-1.4 1.4L13 7.8V16h-2Zm-5 4a2 2 0 0 1-2-2v-3h2v3h12v-3h2v3a2 2 0 0 1-2 2H6Z"/></svg></span>
+          <span class="source-tab-text">
+            <span class="source-tab-title" data-i18n="tabFile">Archivo</span>
+            <span class="source-tab-desc" data-i18n="tabFileDesc">Sube un audio o video</span>
+            <span class="source-tab-meta" data-i18n="tabFileMeta">MP3, WAV, M4A, MP4, MOV, WebM y más · máx. 300 MB · hasta 10 min</span>
+          </span>
+        </button>
+        <button type="button" id="tabRecord" class="source-tab" role="tab" aria-selected="false" aria-controls="recordPanel" tabindex="-1">
+          <span class="source-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" focusable="false"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg></span>
+          <span class="source-tab-text">
+            <span class="source-tab-title" data-i18n="tabRecord">Grabar audio</span>
+            <span class="source-tab-desc" data-i18n="tabRecordDesc">Graba con tu micrófono</span>
+            <span class="source-tab-meta" data-i18n="tabRecordMeta">Hasta 10 minutos · se transcribe en tu navegador</span>
+          </span>
+        </button>
+      </div>
 
-      <div id="fileBox" class="file-box hidden">
-        <div class="file-icon" id="fileTypeIcon" aria-hidden="true">♪</div>
-        <div class="file-meta">
-          <p class="file-name" id="fileName"></p>
-          <p class="file-info" id="fileInfo"></p>
+      <div id="filePanel" class="source-panel" role="tabpanel" aria-labelledby="tabFile">
+        <label id="dropzone" class="dropzone">
+          <span class="drop-icon" aria-hidden="true">↑</span>
+          <span class="drop-title" data-i18n="dropTitle">Elige tu archivo</span>
+          <span class="drop-sub" data-i18n="dropSub">toca aquí</span>
+          <span class="drop-hint" data-i18n="dropHint">mp3, wav, m4a, aac, ogg, opus, flac, mp4, m4v, mov, webm o 3gp · máximo 10 minutos</span>
+          <input type="file" id="fileInput" class="dropzone-input" accept="audio/*,video/*,.mp3,.wav,.m4a,.m4b,.aac,.ogg,.oga,.opus,.flac,.mp4,.m4v,.mov,.webm,.3gp" aria-label="Elegir archivo de audio o video" data-i18n-aria="fileInputAria">
+        </label>
+
+        <div id="fileBox" class="file-box hidden">
+          <div class="file-icon" id="fileTypeIcon" aria-hidden="true">♪</div>
+          <div class="file-meta">
+            <p class="file-name" id="fileName"></p>
+            <p class="file-info" id="fileInfo"></p>
+          </div>
+          <button type="button" id="removeFile" class="btn btn-ghost" aria-label="Quitar archivo" data-i18n-aria="removeFileAria" data-i18n="removeFile">Quitar</button>
         </div>
-        <button type="button" id="removeFile" class="btn btn-ghost" aria-label="Quitar archivo" data-i18n-aria="removeFileAria" data-i18n="removeFile">Quitar</button>
+      </div>
+
+      <div id="recordPanel" class="source-panel hidden" role="tabpanel" aria-labelledby="tabRecord">
+        <p class="card-note" data-i18n="recordNote">Graba una nota de voz y transcríbela aquí mismo. El audio no se sube a ningún servidor.</p>
+        <div class="record-controls">
+          <button type="button" id="recordBtn" class="btn btn-primary" data-i18n-aria="recordAria" aria-label="Grabar audio con el micrófono"><span class="rec-dot" aria-hidden="true"></span><span id="recordBtnLabel" data-i18n="recordStart">Grabar</span></button>
+          <button type="button" id="recordStopBtn" class="btn btn-secondary hidden" data-i18n-aria="recordStopAria" aria-label="Detener la grabación" data-i18n="recordStop">Detener</button>
+          <span id="recordTimer" class="record-timer hidden" aria-hidden="true">0:00</span>
+        </div>
+        <p id="recordStatus" class="record-status hidden" role="status"></p>
+        <div id="recordError" class="alert hidden" role="alert"></div>
+        <div id="recordingBox" class="recording-box hidden">
+          <div class="recording-head">
+            <span class="rec-icon" aria-hidden="true">♪</span>
+            <div class="rec-meta">
+              <p id="recordingName" class="file-name"></p>
+              <p id="recordingInfo" class="file-info"></p>
+            </div>
+          </div>
+          <audio id="recordingAudio" class="recording-audio" controls preload="metadata"></audio>
+          <div class="confirm-box">
+            <p id="confirmText" data-i18n="recordConfirmText">Grabación lista. ¿Quieres transcribirla?</p>
+            <div class="confirm-actions">
+              <button type="button" id="confirmRecordBtn" class="btn btn-primary" data-i18n="recordConfirm">Sí, transcribir</button>
+              <button type="button" id="discardRecordBtn" class="btn btn-ghost" data-i18n="recordDiscard">Descartar</button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div class="row">
@@ -103,6 +152,12 @@
           <a id="dlSrt" class="btn btn-primary" href="#" download data-i18n="dlSrt">Descargar SRT</a>
           <a id="dlVtt" class="btn btn-secondary" href="#" download>VTT</a>
           <a id="dlTxt" class="btn btn-secondary" href="#" download>TXT</a>
+        </div>
+      </div>
+      <div id="playerBox" class="player hidden">
+        <audio id="resultAudio" class="player-audio" controls preload="metadata" aria-label="Audio grabado con subtítulos"></audio>
+        <div class="player-caption-wrap">
+          <p id="playerCaption" class="player-caption is-empty" aria-live="off"></p>
         </div>
       </div>
       <div id="segmentsList" class="segments"></div>
