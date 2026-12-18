@@ -121,7 +121,7 @@ En la raíz del repositorio hay una versión anterior con **FastAPI + faster-whi
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-uvicorn server:app --host 0.0.0.0 --port 8000
+uvicorn server:app --host 127.0.0.1 --port 8000
 ```
 
 - Interfaz en `http://localhost:8000`.
@@ -131,6 +131,7 @@ uvicorn server:app --host 0.0.0.0 --port 8000
   - `GET /api/jobs/{id}` — estado, progreso y segmentos.
   - `GET /api/jobs/{id}/download/{srt|vtt|txt}` — descarga los subtítulos.
 - Los trabajos viven en memoria y en `data/jobs/`; se borran al reiniciar el servidor.
+- Esta versión no tiene inicio de sesión ni límites por usuario: úsala solo en tu equipo (`127.0.0.1`) o detrás de un servidor con autenticación. No la publiques tal cual en internet.
 
 ---
 
@@ -147,11 +148,11 @@ uvicorn server:app --host 0.0.0.0 --port 8000
 │   ├── app.js
 │   └── styles.css
 └── site/                     # App web publicada (Whisper en el navegador)
-    ├── worker.js             # Worker de Cloudflare (cabeceras COOP/COEP/CORP)
+    ├── worker.js             # Worker de Cloudflare (cabeceras COOP/COEP/CORP y de seguridad)
     ├── wrangler.jsonc        # Configuración de Wrangler
     ├── sites-manifest.json   # Manifiesto de Sites
     ├── scripts/
-    │   └── fetch-ort.sh      # Descarga los archivos de ONNX Runtime
+    │   └── fetch-ort.sh      # Descarga los archivos de ONNX Runtime y verifica su SHA-256
     └── public/
         ├── index.html        # Interfaz
         ├── styles.css        # Estilos
@@ -170,6 +171,18 @@ uvicorn server:app --host 0.0.0.0 --port 8000
 | **SRT** | La mayoría de reproductores y editores de video | `00:00:01,250 --> 00:00:04,000` |
 | **VTT** | Web (`<track>` en HTML5) | `00:00:01.250 --> 00:00:04.000` |
 | **TXT** | Texto plano, sin tiempos | — |
+
+---
+
+## 🔒 Seguridad y privacidad
+
+- **Tu archivo no se sube:** la app web decodifica y transcribe el audio en el navegador. Solo se descargan el modelo de voz desde Hugging Face y la librería de ONNX Runtime.
+- **Sin claves ni datos privados en el repositorio:** el proyecto no usa tokens, contraseñas ni cuentas. `.gitignore` excluye entornos virtuales, registros, datos de trabajos, caché de Wrangler y archivos `.env`.
+- **Descargas verificadas:** `site/scripts/fetch-ort.sh` descarga por HTTPS y compara cada archivo de ONNX Runtime con su hash SHA-256 conocido. Si un archivo no coincide, no se guarda.
+- **Cabeceras de seguridad:** el Worker añade `X-Content-Type-Options`, `Referrer-Policy` y `Permissions-Policy` (sin cámara, micrófono ni ubicación), además de las cabeceras necesarias para WebAssembly multihilo.
+- **Texto tratado como texto:** los segmentos y los nombres de archivo se muestran con `textContent`, sin insertar HTML, así que un archivo no puede inyectar código en la página.
+- **Formatos validados:** solo se aceptan las extensiones de la lista permitida, con límite de 300 MB y 10 minutos.
+- **Versión Python:** escucha solo en `127.0.0.1` por defecto en las instrucciones y no tiene autenticación. Úsala en local o detrás de un proxy con inicio de sesión.
 
 ---
 
