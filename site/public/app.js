@@ -323,6 +323,7 @@
   const videoWrap = $("videoWrap");
   const resultVideo = $("resultVideo");
   const videoCaption = $("videoCaption");
+  let videoTrack = null;
 
   // Recorder state.
   let recBlob = null;
@@ -483,6 +484,7 @@
     resultAudio.classList.remove("hidden");
     resultVideo.pause();
     resultVideo.removeAttribute("src");
+    clearVideoCues();
     activeMedia = resultAudio;
     lastResultData = null;
     busy = false;
@@ -778,6 +780,7 @@
       resultAudio.setAttribute("data-source", "file");
       if (resultVideo.getAttribute("src") !== playerUrl) resultVideo.src = playerUrl;
       resultVideo.setAttribute("aria-label", t("playerAriaVideo"));
+      fillVideoCues();
       syncPlayer();
     } else if (showPlayer) {
       activeMedia = resultAudio;
@@ -825,6 +828,50 @@
     playerCaption.classList.toggle("is-empty", active < 0);
     videoCaption.textContent = line;
     videoCaption.classList.toggle("is-empty", active < 0);
+  }
+
+  // Native text track for video fullscreen: the overlay caption sits outside the
+  // video element, so the browser hides it in native fullscreen. This track shows
+  // the same line inside the video only while the video is in fullscreen.
+  function videoTextTrack() {
+    if (!videoTrack) {
+      try {
+        videoTrack = resultVideo.addTextTrack("subtitles", "Subtítulos", "es");
+        videoTrack.mode = "hidden";
+      } catch (_) {
+        videoTrack = null;
+      }
+    }
+    return videoTrack;
+  }
+  function clearVideoCues() {
+    if (videoTrack && videoTrack.cues) {
+      while (videoTrack.cues.length) videoTrack.removeCue(videoTrack.cues[0]);
+    }
+  }
+  function isVideoFullscreen() {
+    return document.fullscreenElement === resultVideo ||
+      document.webkitFullscreenElement === resultVideo ||
+      !!resultVideo.webkitDisplayingFullscreen;
+  }
+  function updateVideoCaptionMode() {
+    if (!videoTrack) return;
+    videoTrack.mode = isVideoFullscreen() ? "showing" : "hidden";
+  }
+  function fillVideoCues() {
+    const track = videoTextTrack();
+    if (!track) return;
+    clearVideoCues();
+    const Cue = window.VTTCue || window.TextTrackCue;
+    if (Cue) {
+      currentSegments.forEach((seg) => {
+        const safe = String(seg.text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        try {
+          track.addCue(new Cue(seg.start, seg.end, safe));
+        } catch (_) {}
+      });
+    }
+    updateVideoCaptionMode();
   }
 
   async function startTranscription(file, name) {
@@ -1099,6 +1146,10 @@
   resultAudio.addEventListener("seeked", syncPlayer);
   resultVideo.addEventListener("timeupdate", syncPlayer);
   resultVideo.addEventListener("seeked", syncPlayer);
+  document.addEventListener("fullscreenchange", updateVideoCaptionMode);
+  document.addEventListener("webkitfullscreenchange", updateVideoCaptionMode);
+  resultVideo.addEventListener("webkitbeginfullscreen", updateVideoCaptionMode);
+  resultVideo.addEventListener("webkitendfullscreen", updateVideoCaptionMode);
 
   newJobBtn.addEventListener("click", () => {
     stopWorker();

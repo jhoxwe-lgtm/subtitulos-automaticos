@@ -462,6 +462,17 @@ select {
   pointer-events: none;
 }
 .video-caption.is-empty { display: none; }
+/* Same caption style for the native track shown by the browser in video fullscreen. */
+.player-video::cue {
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  font-family: inherit;
+  font-size: 4vh;
+  font-weight: 600;
+  line-height: 1.35;
+  padding: 0.15em 0.35em;
+  border-radius: 0.25em;
+}
 .player-caption-wrap {
   display: flex;
   align-items: center;
