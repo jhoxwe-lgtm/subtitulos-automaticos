@@ -8,8 +8,8 @@ from pathlib import Path
 from urllib.parse import quote
 
 import av
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse, Response
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from subtitles import to_srt, to_txt, to_vtt
@@ -38,12 +38,62 @@ MIME_EXTS = {
     "audio/webm": ".webm",
 }
 MODEL_NAME = os.environ.get("WHISPER_MODEL", "small")
+MAX_JOBS = 50  # Keep memory bounded; finished jobs beyond this are dropped.
+# Only accept requests addressed to the local machine. This blocks other
+# websites from reaching this server through DNS rebinding, and blocks
+# cross-site form posts (CSRF). If you need another host name, add it here.
+ALLOWED_HOSTS = {"127.0.0.1", "localhost", "::1"}
+LOCAL_CSP = "; ".join(
+    [
+        "default-src 'self'",
+        "script-src 'self'",
+        "style-src 'self'",
+        "img-src 'self' data:",
+        "media-src 'self' blob:",
+        "connect-src 'self'",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "frame-ancestors 'none'",
+    ]
+)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger("subtitulos")
 
 app = FastAPI(title="Subtítulos automáticos")
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+
+def _hostname(value: str) -> str:
+    """Return the host name without port from a Host or Origin value."""
+    value = value.strip().lower()
+    if value.startswith("["):
+        return value[1:].split("]", 1)[0]
+    if value.startswith("http://") or value.startswith("https://"):
+        value = value.split("://", 1)[1]
+        value = value.split("/", 1)[0]
+        if value.startswith("["):
+            return value[1:].split("]", 1)[0]
+    return value.split(":", 1)[0]
+
+
+@app.middleware("http")
+async def security(request: Request, call_next):
+    host = _hostname(request.headers.get("host", ""))
+    if host not in ALLOWED_HOSTS:
+        return JSONResponse({"detail": "Host no permitido."}, status_code=403)
+    if request.method not in ("GET", "HEAD", "OPTIONS"):
+        origin = request.headers.get("origin")
+        if origin is not None and _hostname(origin) not in ALLOWED_HOSTS:
+            return JSONResponse({"detail": "Origen no permitido."}, status_code=403)
+    response = await call_next(request)
+    response.headers["Content-Security-Policy"] = LOCAL_CSP
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    return response
 
 jobs: dict[str, dict] = {}
 jobs_lock = threading.Lock()
@@ -144,6 +194,11 @@ def run_job(job_id: str) -> None:
             "Ocurrió un error al transcribir el archivo. Revisa que el archivo "
             "tenga audio y que el formato sea válido."
         )
+    finally:
+        # The audio file is no longer needed: results stay in memory.
+        source = job.get("path")
+        if source is not None and source.parent.parent == JOBS_DIR:
+            shutil.rmtree(source.parent, ignore_errors=True)
 
 
 @app.on_event("startup")
@@ -229,6 +284,10 @@ def create_job(file: UploadFile = File(...), language: str = Form("auto")):
         )
 
     with jobs_lock:
+        if len(jobs) >= MAX_JOBS:
+            finished = [k for k, v in jobs.items() if v["status"] in ("done", "error")]
+            for old_id in finished[: len(jobs) - MAX_JOBS + 1]:
+                jobs.pop(old_id, None)
         jobs[job_id] = {
             "id": job_id,
             "status": "queued",

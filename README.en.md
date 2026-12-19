@@ -137,8 +137,9 @@ uvicorn server:app --host 127.0.0.1 --port 8000
   - `POST /api/jobs` — uploads a file (`file`, `language=auto|es|en`) and returns `{ "id": "..." }`.
   - `GET /api/jobs/{id}` — status, progress and segments.
   - `GET /api/jobs/{id}/download/{srt|vtt|txt}` — downloads the subtitles.
-- Jobs live in memory and in `data/jobs/`; they are deleted when the server restarts.
-- This version has no login and no per-user limits: use it only on your own machine (`127.0.0.1`) or behind a server with authentication. Do not publish it as is on the internet.
+- Jobs live in memory and in `data/jobs/`; the uploaded audio is deleted as soon as the transcription ends and everything is deleted when the server restarts.
+- This version has no login and no per-user limits: use it only on your own machine (`127.0.0.1`). Do not publish it as is on the internet.
+- It only answers to local names (`127.0.0.1`, `localhost`, `::1`) and rejects posts from other pages. If you really need another name, add it to `ALLOWED_HOSTS` in `server.py`.
 
 ---
 
@@ -192,13 +193,13 @@ This project uses the [MIT](LICENSE) license. You can use, copy and modify it, a
 
 ## 🔒 Security and privacy
 
-- **Your file is not uploaded:** the web app decodes and transcribes audio in the browser. Only the speech model from Hugging Face and the ONNX Runtime library are downloaded.
+- **Your file is not uploaded:** the web app decodes and transcribes audio in the browser. Only the speech model from Hugging Face and the ONNX Runtime library are downloaded. The published page also loads the visit analytics script that Cloudflare adds; that script does not receive your audio or your file.
 - **No keys or private data in the repository:** the project uses no tokens, passwords or accounts. `.gitignore` excludes virtual environments, logs, job data, Wrangler cache and `.env` files.
 - **Verified downloads:** `site/scripts/fetch-ort.sh` downloads over HTTPS and compares every ONNX Runtime file with its known SHA-256 hash. If a file does not match, it is not saved.
-- **Security headers:** the Worker adds a CSP that only allows its own files and model downloads from Hugging Face, blocks the page from being shown inside another page (`X-Frame-Options` and `frame-ancestors`), requires HTTPS (`Strict-Transport-Security`) and adds `X-Content-Type-Options`, `Referrer-Policy` and `Permissions-Policy` (no camera, microphone or location), plus the headers needed for multi-threaded WebAssembly.
+- **Security headers:** the Worker adds a CSP that only allows its own files and model downloads from Hugging Face, blocks the page from being shown inside another page (`X-Frame-Options` and `frame-ancestors`), requires HTTPS (`Strict-Transport-Security`) and adds `X-Content-Type-Options`, `Referrer-Policy` and `Permissions-Policy` (no camera, microphone or location), plus the headers needed for multi-threaded WebAssembly. The only external exception is the analytics script that Cloudflare adds to the page (`static.cloudflareinsights.com`).
 - **Text stays text:** segments and file names are shown with `textContent`, without inserting HTML, so a file cannot inject code into the page.
 - **Validated formats:** only extensions from the allowed list are accepted, with a 300 MB and 10 minute limit.
-- **Python version:** the instructions bind it only to `127.0.0.1` and it has no authentication. Use it locally or behind a proxy with a login.
+- **Python version:** the instructions bind it only to `127.0.0.1` and it has no authentication. It also rejects requests with a non-local `Host` or `Origin` (stops another website from using your local server), adds security headers (CSP, `nosniff`, `X-Frame-Options`) and deletes the uploaded audio when done.
 
 ---
 
