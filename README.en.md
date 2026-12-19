@@ -23,6 +23,7 @@ directly in the browser: your file **is not uploaded to any server**.
 - 🌍 **Language detection** on automatic, or choose the language yourself.
 - 🌐 **Optional translation:** generate subtitles in the same language as the audio, or translate them into Spanish or English with a local model in the browser (for example, English audio → Spanish subtitles).
 - 📥 **Three output formats:** SRT, VTT and TXT.
+- 🎧 **Player with live subtitles:** when it finishes, play the audio (uploaded or recorded) and see the current line highlighted.
 - 📱 **Made for phones:** responsive layout and download through the system share sheet.
 - 🌓 **Light, dark or automatic theme:** the selector at the top changes the theme and remembers the choice. Automatic follows the system setting.
 - 🗣️ **Page in Spanish or English:** the language selector at the top changes the whole page and remembers the choice. Automatic uses the system language.
@@ -90,7 +91,7 @@ Audio/video file
 
 ### 1. Online
 
-Open the [demo](https://subtitulos-automaticos-6gxypk.freebuff.site), choose your file, the language and the quality, and press **Generate subtitles**. When it finishes you can see the segments and download SRT, VTT or TXT.
+Open the [demo](https://subtitulos-automaticos-6gxypk.freebuff.site), choose your file, the language and the quality, and press **Generate subtitles**. When it finishes you can see the segments, play the audio with synced subtitles and download SRT, VTT or TXT.
 
 To translate, choose the output language in **Subtitles in** (for example, Spanish) and leave the audio language on "Detect automatically" or set the real language of the audio. Translation runs on your device after transcription.
 

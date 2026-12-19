@@ -23,6 +23,7 @@ directamente en el navegador: tu archivo **no se sube a ningún servidor**.
 - 🌍 **Detección de idioma** automática, o elige el idioma a mano.
 - 🌐 **Traducción opcional:** genera los subtítulos en el mismo idioma del audio, o los traduce al español o al inglés con un modelo local en el navegador (por ejemplo, audio en inglés → subtítulos en español).
 - 📥 **Tres formatos de salida:** SRT, VTT y TXT.
+- 🎧 **Reproductor con subtítulos en vivo:** al terminar, reproduce el audio (subido o grabado) y resalta la frase que suena.
 - 📱 **Pensado para el teléfono:** diseño adaptable y descarga con el menú de compartir del sistema.
 - 🌓 **Tema claro, oscuro o automático:** el selector de la parte superior cambia el tema y recuerda la elección. En automático sigue el ajuste del sistema.
 - 🗣️ **Interfaz en español o inglés:** el selector de idioma de la parte superior cambia toda la página y recuerda la elección. En automático usa el idioma del sistema.
@@ -90,7 +91,7 @@ Archivo de audio/video
 
 ### 1. En línea
 
-Abre la [demo](https://subtitulos-automaticos-6gxypk.freebuff.site), elige tu archivo, el idioma y la calidad, y pulsa **Generar subtítulos**. Al terminar puedes ver los segmentos y descargar SRT, VTT o TXT.
+Abre la [demo](https://subtitulos-automaticos-6gxypk.freebuff.site), elige tu archivo, el idioma y la calidad, y pulsa **Generar subtítulos**. Al terminar puedes ver los segmentos, reproducir el audio con los subtítulos sincronizados y descargar SRT, VTT o TXT.
 
 Para traducir, elige en **Subtítulos en** el idioma de salida (por ejemplo, Español) y deja el idioma del audio en "Detectar automáticamente" o en el idioma real del audio. La traducción se hace en tu dispositivo después de transcribir.
 

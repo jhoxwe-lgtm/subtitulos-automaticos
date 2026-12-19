@@ -99,6 +99,7 @@
       errMicGeneric: "No se pudo usar el micrófono.",
       errRecordEmpty: "La grabación quedó vacía. Inténtalo de nuevo.",
       playerAria: "Audio grabado con subtítulos",
+      playerAriaFile: "Audio con subtítulos",
       defaultFile: "archivo",
       defaultBase: "subtitulos",
       errFormat: "Formato no permitido. Usa mp3, wav, m4a, aac, ogg, opus, flac, mp4, m4v, mov, webm o 3gp.",
@@ -209,6 +210,7 @@
       errMicGeneric: "The microphone could not be used.",
       errRecordEmpty: "The recording is empty. Try again.",
       playerAria: "Recorded audio with subtitles",
+      playerAriaFile: "Audio with subtitles",
       defaultFile: "file",
       defaultBase: "subtitles",
       errFormat: "Format not allowed. Use mp3, wav, m4a, aac, ogg, opus, flac, mp4, m4v, mov, webm or 3gp.",
@@ -357,7 +359,10 @@
       if (recordMaxReached) recordStatus.textContent = t("recordMaxReached");
     }
     if (isRecording) recordStatus.textContent = t("recordStatusOn");
-    resultAudio.setAttribute("aria-label", t("playerAria"));
+    resultAudio.setAttribute("aria-label", t(playerAriaKey()));
+  }
+  function playerAriaKey() {
+    return resultAudio.getAttribute("data-source") === "record" ? "playerAria" : "playerAriaFile";
   }
   applyLanguage(savedUiLang());
   uiLangSelect.addEventListener("change", () => {
@@ -702,7 +707,8 @@
     parts.push(currentSegments.length === 1 ? t("metaSegmentOne") : t("metaSegments", { n: currentSegments.length }));
     resultMeta.textContent = parts.join(" · ");
 
-    const showPlayer = isRecordingSource && !!recUrl;
+    const playerUrl = isRecordingSource ? recUrl : audioUrl;
+    const showPlayer = !!playerUrl;
     segmentsList.innerHTML = "";
     segmentRows = [];
     if (currentSegments.length === 0) {
@@ -737,8 +743,9 @@
 
     playerBox.classList.toggle("hidden", !showPlayer);
     if (showPlayer) {
-      if (resultAudio.getAttribute("src") !== recUrl) resultAudio.src = recUrl;
-      resultAudio.setAttribute("aria-label", t("playerAria"));
+      resultAudio.setAttribute("data-source", isRecordingSource ? "record" : "file");
+      if (resultAudio.getAttribute("src") !== playerUrl) resultAudio.src = playerUrl;
+      resultAudio.setAttribute("aria-label", t(playerAriaKey()));
       syncPlayer();
     } else {
       playerCaption.textContent = "";

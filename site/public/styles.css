@@ -433,7 +433,7 @@ select {
 .confirm-box p { margin: 0 0 10px; font-weight: 600; font-size: 0.95rem; }
 .confirm-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
-/* Player with subtitles for recorded audio. */
+/* Player with live subtitles for recorded or uploaded audio. */
 .player { margin-bottom: 16px; }
 .player-audio { width: 100%; display: block; }
 .player-caption-wrap {
