@@ -100,6 +100,7 @@
       errRecordEmpty: "La grabación quedó vacía. Inténtalo de nuevo.",
       playerAria: "Audio grabado con subtítulos",
       playerAriaFile: "Audio con subtítulos",
+      playerAriaVideo: "Video con subtítulos",
       defaultFile: "archivo",
       defaultBase: "subtitulos",
       errFormat: "Formato no permitido. Usa mp3, wav, m4a, aac, ogg, opus, flac, mp4, m4v, mov, webm o 3gp.",
@@ -211,6 +212,7 @@
       errRecordEmpty: "The recording is empty. Try again.",
       playerAria: "Recorded audio with subtitles",
       playerAriaFile: "Audio with subtitles",
+      playerAriaVideo: "Video with subtitles",
       defaultFile: "file",
       defaultBase: "subtitles",
       errFormat: "Format not allowed. Use mp3, wav, m4a, aac, ogg, opus, flac, mp4, m4v, mov, webm or 3gp.",
@@ -317,6 +319,10 @@
   const playerBox = $("playerBox");
   const resultAudio = $("resultAudio");
   const playerCaption = $("playerCaption");
+  const captionWrap = $("captionWrap");
+  const videoWrap = $("videoWrap");
+  const resultVideo = $("resultVideo");
+  const videoCaption = $("videoCaption");
 
   // Recorder state.
   let recBlob = null;
@@ -360,6 +366,7 @@
     }
     if (isRecording) recordStatus.textContent = t("recordStatusOn");
     resultAudio.setAttribute("aria-label", t(playerAriaKey()));
+    resultVideo.setAttribute("aria-label", t("playerAriaVideo"));
   }
   function playerAriaKey() {
     return resultAudio.getAttribute("data-source") === "record" ? "playerAria" : "playerAriaFile";
@@ -410,6 +417,8 @@
 
   let selectedFile = null;
   let selectedName = null;
+  let selectedIsVideo = false;
+  let activeMedia = resultAudio;
   let busy = false;
   let worker = null;
   let resultBaseName = "subtitles";
@@ -450,6 +459,7 @@
   function resetSelection() {
     selectedFile = null;
     selectedName = null;
+    selectedIsVideo = false;
     fileInput.value = "";
     fileBox.classList.add("hidden");
     dropzone.classList.remove("hidden");
@@ -463,9 +473,17 @@
     segmentsList.innerHTML = "";
     segmentRows = [];
     playerCaption.textContent = "";
+    videoCaption.textContent = "";
+    videoCaption.classList.add("is-empty");
     playerBox.classList.add("hidden");
+    videoWrap.classList.add("hidden");
+    captionWrap.classList.remove("hidden");
     resultAudio.pause();
     resultAudio.removeAttribute("src");
+    resultAudio.classList.remove("hidden");
+    resultVideo.pause();
+    resultVideo.removeAttribute("src");
+    activeMedia = resultAudio;
     lastResultData = null;
     busy = false;
   }
@@ -502,6 +520,13 @@
   function isAllowedExt(name) {
     const ext = name.split(".").pop().toLowerCase();
     return ALLOWED_EXTS.includes(ext);
+  }
+
+  function isVideoFile(name, type) {
+    const ext = (String(name || "").split(".").pop() || "").toLowerCase();
+    if (!["mp4", "m4v", "mov", "webm", "3gp"].includes(ext)) return false;
+    if (String(type || "").toLowerCase().indexOf("video/") === 0) return true;
+    return ext !== "webm";
   }
 
   // Some phones give files without an extension or with a MIME-only type.
@@ -547,6 +572,7 @@
 
     const ext = uploadName.split(".").pop().toLowerCase();
     const isVideo = ["mp4", "m4v", "mov", "webm", "3gp"].includes(ext) && (file.type.startsWith("video/") || ext !== "webm");
+    selectedIsVideo = isVideo;
     fileTypeIcon.textContent = isVideo ? "▶" : "♪";
     fileName.textContent = uploadName;
     fileInfo.textContent = formatBytes(file.size);
@@ -709,6 +735,7 @@
 
     const playerUrl = isRecordingSource ? recUrl : audioUrl;
     const showPlayer = !!playerUrl;
+    const showVideo = showPlayer && !isRecordingSource && selectedIsVideo;
     segmentsList.innerHTML = "";
     segmentRows = [];
     if (currentSegments.length === 0) {
@@ -730,8 +757,8 @@
         row.appendChild(text);
         if (showPlayer) {
           row.addEventListener("click", () => {
-            resultAudio.currentTime = Math.max(0, seg.start);
-            const p = resultAudio.play();
+            activeMedia.currentTime = Math.max(0, seg.start);
+            const p = activeMedia.play();
             if (p && typeof p.catch === "function") p.catch(() => {});
             syncPlayer();
           });
@@ -742,7 +769,22 @@
     }
 
     playerBox.classList.toggle("hidden", !showPlayer);
-    if (showPlayer) {
+    if (showVideo) {
+      activeMedia = resultVideo;
+      resultAudio.pause();
+      resultAudio.classList.add("hidden");
+      captionWrap.classList.add("hidden");
+      videoWrap.classList.remove("hidden");
+      resultAudio.setAttribute("data-source", "file");
+      if (resultVideo.getAttribute("src") !== playerUrl) resultVideo.src = playerUrl;
+      resultVideo.setAttribute("aria-label", t("playerAriaVideo"));
+      syncPlayer();
+    } else if (showPlayer) {
+      activeMedia = resultAudio;
+      resultVideo.pause();
+      videoWrap.classList.add("hidden");
+      captionWrap.classList.remove("hidden");
+      resultAudio.classList.remove("hidden");
       resultAudio.setAttribute("data-source", isRecordingSource ? "record" : "file");
       if (resultAudio.getAttribute("src") !== playerUrl) resultAudio.src = playerUrl;
       resultAudio.setAttribute("aria-label", t(playerAriaKey()));
@@ -750,6 +792,8 @@
     } else {
       playerCaption.textContent = "";
       playerCaption.classList.remove("is-empty");
+      videoCaption.textContent = "";
+      videoCaption.classList.add("is-empty");
     }
 
     const defaultBase = t("defaultBase");
@@ -764,7 +808,7 @@
 
   // Show the subtitle of the line that is playing right now.
   function syncPlayer() {
-    const now = resultAudio.currentTime || 0;
+    const now = activeMedia.currentTime || 0;
     let active = -1;
     for (let i = 0; i < currentSegments.length; i++) {
       const seg = currentSegments[i];
@@ -776,8 +820,11 @@
     for (let i = 0; i < segmentRows.length; i++) {
       segmentRows[i].classList.toggle("active", i === active);
     }
-    playerCaption.textContent = active >= 0 ? currentSegments[active].text : "";
+    const line = active >= 0 ? currentSegments[active].text : "";
+    playerCaption.textContent = line;
     playerCaption.classList.toggle("is-empty", active < 0);
+    videoCaption.textContent = line;
+    videoCaption.classList.toggle("is-empty", active < 0);
   }
 
   async function startTranscription(file, name) {
@@ -1050,6 +1097,8 @@
   });
   resultAudio.addEventListener("timeupdate", syncPlayer);
   resultAudio.addEventListener("seeked", syncPlayer);
+  resultVideo.addEventListener("timeupdate", syncPlayer);
+  resultVideo.addEventListener("seeked", syncPlayer);
 
   newJobBtn.addEventListener("click", () => {
     stopWorker();

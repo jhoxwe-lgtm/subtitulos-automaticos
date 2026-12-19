@@ -433,9 +433,35 @@ select {
 .confirm-box p { margin: 0 0 10px; font-weight: 600; font-size: 0.95rem; }
 .confirm-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
-/* Player with live subtitles for recorded or uploaded audio. */
+/* Player with live subtitles for recorded audio or uploaded audio and video. */
 .player { margin-bottom: 16px; }
 .player-audio { width: 100%; display: block; }
+.player-video-wrap { position: relative; }
+.player-video {
+  width: 100%;
+  display: block;
+  max-height: 70vh;
+  border-radius: 10px;
+  background: #000;
+}
+.video-caption {
+  position: absolute;
+  left: 50%;
+  bottom: 58px;
+  transform: translateX(-50%);
+  max-width: 92%;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  pointer-events: none;
+}
+.video-caption.is-empty { display: none; }
 .player-caption-wrap {
   display: flex;
   align-items: center;

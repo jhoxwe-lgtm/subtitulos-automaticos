@@ -23,7 +23,7 @@ directly in the browser: your file **is not uploaded to any server**.
 - 🌍 **Language detection** on automatic, or choose the language yourself.
 - 🌐 **Optional translation:** generate subtitles in the same language as the audio, or translate them into Spanish or English with a local model in the browser (for example, English audio → Spanish subtitles).
 - 📥 **Three output formats:** SRT, VTT and TXT.
-- 🎧 **Player with live subtitles:** when it finishes, play the audio (uploaded or recorded) and see the current line highlighted.
+- 🎧 **Player with live subtitles:** when it finishes, play the audio (uploaded or recorded) and see the current line highlighted. If you upload a video, the video plays with the subtitles overlaid and synced to the picture.
 - 📱 **Made for phones:** responsive layout and download through the system share sheet.
 - 🌓 **Light, dark or automatic theme:** the selector at the top changes the theme and remembers the choice. Automatic follows the system setting.
 - 🗣️ **Page in Spanish or English:** the language selector at the top changes the whole page and remembers the choice. Automatic uses the system language.

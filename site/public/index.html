@@ -156,7 +156,11 @@
       </div>
       <div id="playerBox" class="player hidden">
         <audio id="resultAudio" class="player-audio" controls preload="metadata" aria-label="Audio con subtítulos"></audio>
-        <div class="player-caption-wrap">
+        <div id="videoWrap" class="player-video-wrap hidden">
+          <video id="resultVideo" class="player-video" controls playsinline preload="metadata" aria-label="Video con subtítulos"></video>
+          <p id="videoCaption" class="video-caption is-empty" aria-live="off"></p>
+        </div>
+        <div id="captionWrap" class="player-caption-wrap">
           <p id="playerCaption" class="player-caption is-empty" aria-live="off"></p>
         </div>
       </div>
