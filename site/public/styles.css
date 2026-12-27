@@ -205,6 +205,17 @@ select {
 .btn-ghost { background: transparent; color: var(--muted); }
 .btn-ghost:hover { color: var(--text); background: var(--bg); }
 
+.field-hint { font-size: 0.8rem; font-weight: 400; color: var(--muted); }
+
+.notice {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: 0.92rem;
+}
+
 .alert {
   margin-top: 16px;
   padding: 12px 14px;

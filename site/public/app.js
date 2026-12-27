@@ -1,4 +1,5 @@
 import { toSrt, toVtt, toTxt } from "./lib/subtitles.js";
+import { downmixChannels } from "./lib/audio.js";
 
 (function () {
   "use strict";
@@ -113,11 +114,15 @@ import { toSrt, toVtt, toTxt } from "./lib/subtitles.js";
       errTooBig: "El archivo es demasiado grande. El máximo es 300 MB.",
       errTooLong: "El archivo dura {time}. El máximo es 10 minutos.",
       errNoAudio: "Tu navegador no puede leer audio. Usa Chrome o Safari actualizado.",
-      errDecode: "No se pudo leer el audio de este archivo en este navegador. Prueba con mp3, wav, m4a o mp4.",
+      errDecode: "No se pudo leer el audio de este archivo en este navegador. Prueba con un archivo más corto o conviértelo a MP3, WAV o MP4.",
       errTranscribeGeneric: "Ocurrió un error al transcribir el archivo.",
       errWorkerPrepare: "Ocurrió un error al preparar la transcripción.",
       errPrepare: "No se pudo preparar el archivo.",
       errModelDownload: "No se pudo descargar el modelo. Revisa tu conexión a internet e inténtalo de nuevo.",
+      errOffline: "Sin conexión y el modelo no está guardado en este navegador. Conéctate a internet una vez para descargarlo (o instala los modelos locales). Después podrás usarlo sin conexión en el mismo puerto.",
+      errLocalModel: "Falta un archivo del modelo local. Ejecuta python site/scripts/fetch_models.py y recarga la página.",
+      offlineNotice: "Sin conexión: se usará la copia guardada del modelo si existe en este navegador. Si no existe, la primera descarga necesita internet.",
+      modelSaved: "Modelo guardado en este navegador: puedes usarlo sin conexión.",
       errTranscribe: "Error al transcribir.",
       statusLoadingModel: "Preparando el modelo de voz…",
       detailLoadingModel: "La primera vez se descarga el modelo ({size}). Después queda guardado en tu teléfono.",
@@ -228,11 +233,15 @@ import { toSrt, toVtt, toTxt } from "./lib/subtitles.js";
       errTooBig: "The file is too large. The maximum is 300 MB.",
       errTooLong: "The file is {time} long. The maximum is 10 minutes.",
       errNoAudio: "Your browser cannot read audio. Use an up-to-date Chrome or Safari.",
-      errDecode: "The audio in this file could not be read by this browser. Try mp3, wav, m4a or mp4.",
+      errDecode: "The audio in this file could not be read by this browser. Try a shorter file or convert it to MP3, WAV or MP4.",
       errTranscribeGeneric: "An error occurred while transcribing the file.",
       errWorkerPrepare: "An error occurred while preparing the transcription.",
       errPrepare: "The file could not be prepared.",
       errModelDownload: "The model could not be downloaded. Check your internet connection and try again.",
+      errOffline: "No connection and the model is not saved in this browser. Connect to the internet once to download it (or install the local models). After that you can use it offline on the same port.",
+      errLocalModel: "A local model file is missing. Run python site/scripts/fetch_models.py and reload the page.",
+      offlineNotice: "No connection: the app will use the saved copy of the model if it exists in this browser. If it does not exist, the first download needs internet.",
+      modelSaved: "Model saved in this browser: you can use it offline.",
       errTranscribe: "Error while transcribing.",
       statusLoadingModel: "Preparing the speech model…",
       detailLoadingModel: "The first time, the model is downloaded ({size}). After that it stays saved on your device.",
@@ -294,6 +303,8 @@ import { toSrt, toVtt, toTxt } from "./lib/subtitles.js";
   const targetSelect = $("targetLanguage");
   const submitBtn = $("submitBtn");
   const errorBox = $("errorBox");
+  const offlineNotice = $("offlineNotice");
+  const cacheHint = $("cacheHint");
   const progressCard = $("progressCard");
   const progressTitle = $("progressTitle");
   const progressFill = $("progressFill");
@@ -666,11 +677,20 @@ import { toSrt, toVtt, toTxt } from "./lib/subtitles.js";
   }
 
   // Decode the file and convert it to 16 kHz mono, what Whisper expects.
+  // Ask the browser to decode directly at 16 kHz when it can: then there is no
+  // 48 kHz copy in memory and no OfflineAudioContext render. Older browsers
+  // keep the old path (default rate + offline render).
   async function decodeAudio(file) {
-    const bytes = await file.arrayBuffer();
+    let bytes = await file.arrayBuffer();
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) throw new Error(t("errNoAudio"));
-    const ctx = new AudioCtx();
+    const rate = 16000;
+    let ctx;
+    try {
+      ctx = new AudioCtx({ sampleRate: rate });
+    } catch (_) {
+      ctx = new AudioCtx();
+    }
     let buffer;
     try {
       buffer = await new Promise((resolve, reject) => {
@@ -682,9 +702,18 @@ import { toSrt, toVtt, toTxt } from "./lib/subtitles.js";
       throw new Error(t("errDecode"));
     }
     if (ctx.close) ctx.close();
+    bytes = null;
 
     const duration = buffer.duration;
-    const rate = 16000;
+    if (buffer.sampleRate === rate) {
+      const channels = [];
+      for (let i = 0; i < buffer.numberOfChannels; i++) channels.push(buffer.getChannelData(i));
+      const audio = downmixChannels(channels);
+      channels.length = 0;
+      buffer = null;
+      return { audio, duration };
+    }
+
     const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     const offline = new OfflineCtx(1, Math.max(1, Math.ceil(duration * rate)), rate);
     const source = offline.createBufferSource();
@@ -692,6 +721,7 @@ import { toSrt, toVtt, toTxt } from "./lib/subtitles.js";
     source.connect(offline.destination);
     source.start(0);
     const rendered = await offline.startRendering();
+    buffer = null;
     return { audio: rendered.getChannelData(0).slice(), duration };
   }
 
@@ -723,7 +753,40 @@ import { toSrt, toVtt, toTxt } from "./lib/subtitles.js";
     return e.returnValue;
   });
 
-  const ERROR_KEYS = { modelDownload: "errModelDownload", transcribe: "errTranscribe", transcribeFailed: "errTranscribe" };
+  // Show the offline notice only when the browser reports no connection.
+  function updateOfflineNotice() {
+    offlineNotice.classList.toggle("hidden", navigator.onLine !== false);
+  }
+  window.addEventListener("online", updateOfflineNotice);
+  window.addEventListener("offline", updateOfflineNotice);
+  updateOfflineNotice();
+
+  // Show a hint when the chosen model is already in the browser cache.
+  // Transformers.js keeps the files in the cache named "transformers-cache".
+  const MODEL_IDS = { base: "onnx-community/whisper-base", small: "onnx-community/whisper-small" };
+  async function isModelCached(key) {
+    const id = MODEL_IDS[key];
+    if (!id || typeof caches === "undefined") return false;
+    try {
+      const cache = await caches.open("transformers-cache");
+      const local = new URL("/models/" + id + "/config.json", location.href).href;
+      const remote = "https://huggingface.co/" + id + "/resolve/main/config.json";
+      return !!(await cache.match(local)) || !!(await cache.match(remote));
+    } catch (_) {
+      return false;
+    }
+  }
+  let cacheCheckToken = 0;
+  async function refreshCacheHint() {
+    const token = ++cacheCheckToken;
+    const cached = await isModelCached(modelSelect.value);
+    if (token !== cacheCheckToken) return;
+    cacheHint.classList.toggle("hidden", !cached);
+  }
+  modelSelect.addEventListener("change", refreshCacheHint);
+  refreshCacheHint();
+
+  const ERROR_KEYS = { modelDownload: "errModelDownload", offline: "errOffline", localModel: "errLocalModel", transcribe: "errTranscribe", transcribeFailed: "errTranscribe" };
   function errorText(msg) {
     if (msg.code && ERROR_KEYS[msg.code]) return t(ERROR_KEYS[msg.code]);
     return msg.message || t("errTranscribeGeneric");
@@ -771,6 +834,7 @@ import { toSrt, toVtt, toTxt } from "./lib/subtitles.js";
       recordBtn.disabled = false;
       submitBtn.disabled = !selectedFile;
       renderResult(msg);
+      refreshCacheHint();
     } else if (msg.type === "error") {
       busy = false;
       stopWorker();
@@ -779,6 +843,7 @@ import { toSrt, toVtt, toTxt } from "./lib/subtitles.js";
       progressCard.classList.add("hidden");
       submitBtn.disabled = !selectedFile;
       showError(errorText(msg));
+      refreshCacheHint();
     }
   }
 

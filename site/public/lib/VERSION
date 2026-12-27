@@ -14,3 +14,11 @@ How to update:
    site/public/ort/ and run the download again.
 4. Run: node --test "site/tests/*.test.mjs"  and  python -m unittest discover -s tests
    Then do a short transcription in the browser.
+
+Local models (optional): the worker reads site/public/models/manifest.json
+and uses /models/<org>/<model>/ when the model is listed there. The file list,
+sizes and ONNX SHA-256 hashes live in site/scripts/fetch_models.py. Check the
+local model file names again when this bundle changes (for example
+decoder_model_merged_quantized.onnx). The browser cache used by Transformers.js
+is named "transformers-cache"; the page reads it only to show the saved-model
+hint, so check the cache name if the hint stops appearing.

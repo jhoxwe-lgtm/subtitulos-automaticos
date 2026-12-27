@@ -120,6 +120,7 @@
             <option value="base" selected data-i18n="optBase">Normal (voz, rápido)</option>
             <option value="small" data-i18n="optSmall">Alta para canciones (descarga 240 MB)</option>
           </select>
+          <small id="cacheHint" class="field-hint hidden" data-i18n="modelSaved">Modelo guardado en este navegador: puedes usarlo sin conexión.</small>
         </label>
         <label class="field">
           <span data-i18n="targetLabel">Subtítulos en</span>
@@ -132,6 +133,7 @@
         <button type="button" id="submitBtn" class="btn btn-primary" disabled data-i18n="submit">Generar subtítulos</button>
       </div>
 
+      <p id="offlineNotice" class="notice hidden" role="status" data-i18n="offlineNotice">Sin conexión: se usará la copia guardada del modelo si existe en este navegador. Si no existe, la primera descarga necesita internet.</p>
       <div id="errorBox" class="alert hidden" role="alert"></div>
     </section>
 

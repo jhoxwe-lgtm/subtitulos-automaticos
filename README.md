@@ -106,6 +106,14 @@ python serve_local.py              # abre http://127.0.0.1:3000
 
 En Windows puedes usar `py` en lugar de `python` (por ejemplo `py serve_local.py`). `serve_local.py` sirve `site/public`, añade las cabeceras `COOP`/`COEP` (para WebAssembly multihilo), rechaza nombres de host que no sean locales y abre el navegador. Opciones: `--port 3000`, `--dir site/public`, `--no-browser`. Usa siempre el mismo puerto para no perder la caché de los modelos.
 
+Si trabajas con videos largos en local, el navegador necesita memoria para decodificar el audio. Para reducir el uso de memoria, convierte antes a MP3 o WAV con [ffmpeg](https://ffmpeg.org/):
+
+```bash
+ffmpeg -i video.mp4 -vn -ac 1 -ar 16000 audio.wav
+```
+
+La app pide al navegador que decodifique directamente a 16 kHz mono cuando puede; si no, usa el camino anterior. Los límites siguen en 300 MB y 10 minutos.
+
 ### 3. En local con Wrangler (opcional)
 
 Si quieres el mismo entorno que Cloudflare, instala [Node.js](https://nodejs.org/) y usa Wrangler:
@@ -126,7 +134,19 @@ npx wrangler deploy
 
 ### 5. Uso sin internet
 
-La primera vez, la app descarga el modelo de voz desde Hugging Face: unos 80 MB en **Normal** y unos 240 MB en **Alta para canciones**. El traductor añade unos 115 MB por idioma. El navegador guarda estos archivos en su caché, ligada al origen y al puerto: si usas siempre `http://127.0.0.1:3000`, no hace falta volver a descargarlos y la app puede reutilizarlos aunque no tengas conexión. Si cambias de puerto o de nombre, el navegador lo trata como otro sitio y vuelve a descargar. No lo hemos probado en todos los navegadores; si la descarga falla sin conexión, la app lo avisa.
+**Aviso en la página.** Si el navegador no tiene conexión, la página muestra un aviso: se usará la copia guardada del modelo si existe en este navegador. Si no hay copia, la primera descarga necesita internet. Junto a **Calidad** aparece "Modelo guardado en este navegador" cuando la app encuentra el modelo en la caché del navegador.
+
+**Caché del navegador.** La primera vez, la app descarga el modelo de voz desde Hugging Face: unos 80 MB en **Normal** y unos 240 MB en **Alta para canciones**. El traductor añade unos 115 MB por idioma. El navegador guarda estos archivos en su caché (`transformers-cache`), ligada al origen y al puerto: si usas siempre `http://127.0.0.1:3000`, no hace falta volver a descargarlos y la app puede reutilizarlos aunque no tengas conexión. Si cambias de puerto o de nombre, el navegador lo trata como otro sitio y vuelve a descargar. No lo hemos probado en todos los navegadores.
+
+**Modelos locales (opcional).** Para uso 100 % sin internet, descarga los modelos una vez y arranca con `serve_local.py`:
+
+```bash
+python site/scripts/fetch_models.py                 # los 4 modelos (~580 MB)
+python site/scripts/fetch_models.py --model base    # solo Whisper base
+python serve_local.py
+```
+
+Los modelos se guardan en `site/public/models/` (no están en git) y `fetch_models.py` verifica el tamaño de cada archivo y el SHA-256 de los ONNX. Si un modelo está instalado, la app lo carga solo desde `/models/` y no hace peticiones a `huggingface.co` para ese modelo. Los modelos que no estén instalados se siguen descargando desde Hugging Face. Una instalación completa ocupa unos 580 MB más ONNX Runtime (~10 MB).
 
 El proyecto usa `site/wrangler.jsonc` (Worker + assets estáticos con `run_worker_first`) y `site/sites-manifest.json` para el formato de manifiesto de Sites.
 
@@ -176,9 +196,11 @@ uvicorn server:app --host 127.0.0.1 --port 8000
     ├── sites-manifest.json   # Manifiesto de Sites
     ├── scripts/
     │   ├── fetch_ort.py      # Descarga los archivos de ONNX Runtime y verifica su SHA-256
-    │   └── fetch-ort.sh      # Atajo en bash que llama a fetch_ort.py
+    │   ├── fetch-ort.sh      # Atajo en bash que llama a fetch_ort.py
+    │   └── fetch_models.py   # Descarga modelos locales opcionales para uso sin internet
     ├── tests/
-    │   └── subtitles.test.mjs  # Pruebas de texto y formatos (node --test)
+    │   ├── subtitles.test.mjs  # Pruebas de texto y formatos (node --test)
+    │   └── audio.test.mjs      # Prueba de mezcla de canales a mono
     └── public/
         ├── index.html        # Interfaz
         ├── styles.css        # Estilos
@@ -187,9 +209,11 @@ uvicorn server:app --host 127.0.0.1 --port 8000
         ├── transcribe-worker.js  # Whisper en un Web Worker
         ├── lib/
         │   ├── subtitles.js  # Funciones puras: texto y formatos SRT/VTT/TXT
+        │   ├── audio.js      # Mezcla canales de audio a mono
         │   ├── VERSION       # Versión y hash de Transformers.js
         │   └── transformers.js   # Transformers.js empaquetado
-        └── ort/              # Runtime de ONNX (se descarga, no está en git)
+        ├── ort/              # Runtime de ONNX (se descarga, no está en git)
+        └── models/           # Modelos locales opcionales (se descargan, no están en git)
 ```
 
 ---
@@ -197,7 +221,7 @@ uvicorn server:app --host 127.0.0.1 --port 8000
 ## 🧪 Pruebas
 
 ```bash
-node --test "site/tests/*.test.mjs"        # texto, segmentos y formatos
+node --test "site/tests/*.test.mjs"        # texto, segmentos, formatos y audio a mono
 python -m unittest discover -s tests       # cabeceras del servidor y paridad JS/Python
 ```
 
@@ -227,7 +251,7 @@ Este proyecto usa la licencia [MIT](LICENSE). Puedes usarlo, copiarlo y modifica
 
 - **Tu archivo no se sube:** la app web decodifica y transcribe el audio en el navegador. Solo se descargan el modelo de voz desde Hugging Face y la librería de ONNX Runtime. La página publicada también carga el script de analítica de visitas que añade Cloudflare; ese script no recibe tu audio ni tu archivo.
 - **Sin claves ni datos privados en el repositorio:** el proyecto no usa tokens, contraseñas ni cuentas. `.gitignore` excluye entornos virtuales, registros, datos de trabajos, caché de Wrangler y archivos `.env`.
-- **Descargas verificadas:** `site/scripts/fetch_ort.py` (y su atajo `fetch-ort.sh`) descarga por HTTPS y compara cada archivo de ONNX Runtime con su hash SHA-256 conocido. Si un archivo no coincide, no se guarda.
+- **Descargas verificadas:** `site/scripts/fetch_ort.py` (y su atajo `fetch-ort.sh`) descarga por HTTPS y compara cada archivo de ONNX Runtime con su hash SHA-256 conocido. `site/scripts/fetch_models.py` hace lo mismo con los archivos ONNX de los modelos locales y comprueba el tamaño de los demás. Si un archivo no coincide, no se guarda.
 - **Cabeceras de seguridad:** el Worker añade una política CSP que solo permite recursos propios y las descargas de modelos desde Hugging Face, bloquea que la página se muestre dentro de otra página (`X-Frame-Options` y `frame-ancestors`), exige HTTPS (`Strict-Transport-Security`) y añade `X-Content-Type-Options`, `Referrer-Policy` y `Permissions-Policy` (sin cámara, micrófono ni ubicación), además de las cabeceras necesarias para WebAssembly multihilo. La única excepción externa es el script de analítica que Cloudflare añade a la página (`static.cloudflareinsights.com`).
 - **Texto tratado como texto:** los segmentos y los nombres de archivo se muestran con `textContent`, sin insertar HTML, así que un archivo no puede inyectar código en la página.
 - **Formatos validados:** solo se aceptan las extensiones de la lista permitida, con límite de 300 MB y 10 minutos.

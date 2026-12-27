@@ -16,6 +16,7 @@ class ServeLocalTest(unittest.TestCase):
         (root / "index.html").write_text("<!doctype html><title>ok</title>", encoding="utf-8")
         (root / "app.mjs").write_text("export {};", encoding="utf-8")
         (root / "mod.wasm").write_bytes(b"\x00asm")
+        (root / "model.onnx").write_bytes(b"onnx")
         cls.server = serve_local.make_server(directory=str(root), port=0)
         cls.port = cls.server.server_address[1]
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
@@ -54,6 +55,9 @@ class ServeLocalTest(unittest.TestCase):
         status, hdrs, _ = self.request("/app.mjs")
         self.assertEqual(status, 200)
         self.assertTrue(hdrs["content-type"].startswith("text/javascript"))
+        status, hdrs, _ = self.request("/model.onnx")
+        self.assertEqual(status, 200)
+        self.assertEqual(hdrs["content-type"], "application/octet-stream")
 
     def test_rejects_foreign_host(self):
         status, _, _ = self.request("/", host="evil.example")

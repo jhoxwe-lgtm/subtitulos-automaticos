@@ -18,7 +18,14 @@ const TRANSLATORS = {
 };
 const LANG_NAMES = { es: "español", en: "inglés" };
 
+// Remote downloads from Hugging Face are the default. If a model was
+// installed with `python site/scripts/fetch_models.py`, the worker loads it
+// from /models/ and does not contact Hugging Face for that model.
 env.allowLocalModels = false;
+env.allowRemoteModels = true;
+env.localModelPath = "/models/";
+
+// Keep the browser cache on: it lets a model downloaded once work offline.
 env.useBrowserCache = true;
 env.backends.onnx.wasm.wasmPaths = new URL("./ort/", self.location.href).href;
 if (self.crossOriginIsolated) {
@@ -31,6 +38,29 @@ let currentModel = null;
 let backend = null;
 let translator = null;
 let currentPair = null;
+let localModels = null;
+
+// Read the list of locally installed models. Missing manifest means none.
+async function getLocalModels() {
+  if (localModels) return localModels;
+  try {
+    const res = await fetch(new URL("./models/manifest.json", self.location.href), { cache: "no-store" });
+    const data = res.ok ? await res.json() : null;
+    localModels = new Set(Array.isArray(data && data.models) ? data.models : []);
+  } catch (_) {
+    localModels = new Set();
+  }
+  return localModels;
+}
+
+// Local-only mode for installed models (works without internet); remote mode
+// for the rest. The worker is created for one job, so the mode is safe to set.
+async function configureModel(modelId) {
+  const models = await getLocalModels();
+  const local = models.has(modelId);
+  env.allowLocalModels = local;
+  env.allowRemoteModels = !local;
+}
 
 function post(message) {
   self.postMessage(message);
@@ -65,6 +95,7 @@ async function getTranscriber(modelKey) {
   }
   currentModel = key;
   try {
+    await configureModel(MODELS[key]);
     transcriber = await pipeline("automatic-speech-recognition", MODELS[key], {
       device: "wasm",
       dtype: "q8",
@@ -130,6 +161,7 @@ async function getTranslator(pair) {
   }
   currentPair = pair;
   try {
+    await configureModel(TRANSLATORS[pair]);
     translator = await pipeline("translation", TRANSLATORS[pair], {
       device: "wasm",
       dtype: "q8",
@@ -246,8 +278,15 @@ self.onmessage = async (event) => {
   } catch (error) {
     // Send a code so the page can show the message in the page language.
     const detail = (error && error.message) || "";
+    const offline = self.navigator && self.navigator.onLine === false;
     let code = "transcribeFailed";
-    if (/fetch|network|load|download/i.test(detail)) code = "modelDownload";
+    if (/not found locally/i.test(detail)) {
+      code = "localModel";
+    } else if (/failed to fetch|fetch failed|networkerror|network error|load failed|err_internet_disconnected|econnrefused|enotfound/i.test(detail) || (offline && /fetch|network|load|download/i.test(detail))) {
+      code = "offline";
+    } else if (/fetch|network|load|download/i.test(detail)) {
+      code = "modelDownload";
+    }
     post({ type: "error", code, message: detail || "Error al transcribir." });
   }
 };

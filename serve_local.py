@@ -58,6 +58,8 @@ MIME_TYPES = {
     ".json": "application/json; charset=utf-8",
     ".svg": "image/svg+xml",
     ".wasm": "application/wasm",
+    ".onnx": "application/octet-stream",
+    ".spm": "application/octet-stream",
     ".txt": "text/plain; charset=utf-8",
 }
 
