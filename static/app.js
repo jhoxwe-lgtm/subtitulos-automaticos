@@ -162,7 +162,7 @@
     previewUrl = URL.createObjectURL(file);
 
     const ext = uploadName.split(".").pop().toLowerCase();
-    const isVideo = ["mp4", "mov", "webm"].includes(ext) && (file.type.startsWith("video/") || ext !== "webm" || file.type.startsWith("video/"));
+    const isVideo = ["mp4", "mov", "webm"].includes(ext) && (file.type.startsWith("video/") || ext !== "webm");
     fileTypeIcon.textContent = isVideo ? "▶" : "♪";
     fileName.textContent = uploadName;
     fileInfo.textContent = formatBytes(file.size);

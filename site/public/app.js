@@ -68,6 +68,9 @@
       optTargetEs: "Español (traducir)",
       optTargetEn: "English (traducir)",
       submit: "Generar subtítulos",
+      cancel: "Cancelar",
+      cancelAria: "Cancelar la transcripción",
+      leaveWarning: "La transcripción está en curso. Si sales de la página, se perderá.",
       progressTitleInit: "Preparando…",
       progressDetailInit: "Preparando el archivo…",
       resultH2: "Subtítulos listos",
@@ -180,6 +183,9 @@
       optTargetEs: "Spanish (translate)",
       optTargetEn: "English (translate)",
       submit: "Generate subtitles",
+      cancel: "Cancel",
+      cancelAria: "Cancel transcription",
+      leaveWarning: "Transcription is in progress. If you leave the page, it will be lost.",
       progressTitleInit: "Preparing…",
       progressDetailInit: "Preparing the file…",
       resultH2: "Subtitles ready",
@@ -291,6 +297,7 @@
   const progressFill = $("progressFill");
   const progressBarWrap = $("progressBarWrap");
   const progressDetail = $("progressDetail");
+  const cancelBtn = $("cancelBtn");
   const resultCard = $("resultCard");
   const resultMeta = $("resultMeta");
   const segmentsList = $("segmentsList");
@@ -416,11 +423,29 @@
     else if (darkQuery.addListener) darkQuery.addListener(onSystemTheme);
   }
 
+  // Remember the last transcription options. Files and results are never saved.
+  [
+    ["audioLanguage", languageSelect],
+    ["quality", modelSelect],
+    ["targetLanguage", targetSelect],
+  ].forEach(([key, select]) => {
+    try {
+      const value = localStorage.getItem(key);
+      if (value && Array.prototype.some.call(select.options, (o) => o.value === value)) select.value = value;
+    } catch (_) {}
+    select.addEventListener("change", () => {
+      try {
+        localStorage.setItem(key, select.value);
+      } catch (_) {}
+    });
+  });
+
   let selectedFile = null;
   let selectedName = null;
   let selectedIsVideo = false;
   let activeMedia = resultAudio;
   let busy = false;
+  let runToken = 0;
   let worker = null;
   let resultBaseName = "subtitles";
   let currentSegments = [];
@@ -516,6 +541,16 @@
   }
   tabFile.addEventListener("click", () => setSourceMode("file"));
   tabRecord.addEventListener("click", () => setSourceMode("record"));
+  function onTabKeydown(e) {
+    const modes = { ArrowLeft: "file", ArrowRight: "record", Home: "file", End: "record" };
+    const mode = modes[e.key];
+    if (!mode) return;
+    e.preventDefault();
+    setSourceMode(mode);
+    (mode === "file" ? tabFile : tabRecord).focus();
+  }
+  tabFile.addEventListener("keydown", onTabKeydown);
+  tabRecord.addEventListener("keydown", onTabKeydown);
   // Always start on the file option.
   setSourceMode("file");
 
@@ -572,8 +607,7 @@
     selectedName = uploadName;
     audioUrl = URL.createObjectURL(file);
 
-    const ext = uploadName.split(".").pop().toLowerCase();
-    const isVideo = ["mp4", "m4v", "mov", "webm", "3gp"].includes(ext) && (file.type.startsWith("video/") || ext !== "webm");
+    const isVideo = isVideoFile(uploadName, file.type);
     selectedIsVideo = isVideo;
     fileTypeIcon.textContent = isVideo ? "▶" : "♪";
     fileName.textContent = uploadName;
@@ -666,6 +700,33 @@
     }
   }
 
+  function cancelTranscription() {
+    if (!busy) return;
+    runToken++;
+    busy = false;
+    stopWorker();
+    progressCard.classList.add("hidden");
+    submitBtn.disabled = !selectedFile;
+    recordBtn.disabled = false;
+    if (recBlob) confirmRecordBtn.disabled = false;
+  }
+  cancelBtn.addEventListener("click", cancelTranscription);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && busy) cancelTranscription();
+  });
+  window.addEventListener("beforeunload", (e) => {
+    if (!busy) return;
+    e.preventDefault();
+    e.returnValue = t("leaveWarning");
+    return e.returnValue;
+  });
+
+  const ERROR_KEYS = { modelDownload: "errModelDownload", transcribe: "errTranscribe", transcribeFailed: "errTranscribe" };
+  function errorText(msg) {
+    if (msg.code && ERROR_KEYS[msg.code]) return t(ERROR_KEYS[msg.code]);
+    return msg.message || t("errTranscribeGeneric");
+  }
+
   function onWorkerMessage(event) {
     const msg = event.data || {};
     if (msg.type === "status") {
@@ -715,7 +776,7 @@
       if (recBlob) confirmRecordBtn.disabled = false;
       progressCard.classList.add("hidden");
       submitBtn.disabled = !selectedFile;
-      showError(msg.code === "modelDownload" ? t("errModelDownload") : (msg.message || t("errTranscribeGeneric")));
+      showError(errorText(msg));
     }
   }
 
@@ -747,8 +808,9 @@
       segmentsList.appendChild(p);
     } else {
       currentSegments.forEach((seg) => {
-        const row = document.createElement("div");
+        const row = document.createElement(showPlayer ? "button" : "div");
         row.className = "segment" + (showPlayer ? " clickable" : "");
+        if (showPlayer) row.type = "button";
         const time = document.createElement("span");
         time.className = "segment-time";
         time.textContent = formatTime(seg.start);
@@ -879,6 +941,7 @@
     clearError();
     resetResult();
     busy = true;
+    const run = ++runToken;
     currentSourceName = name || null;
     submitBtn.disabled = true;
     recordBtn.disabled = true;
@@ -890,14 +953,19 @@
 
     try {
       const { audio, duration } = await decodeAudio(file);
+      if (run !== runToken) return;
       if (duration > MAX_DURATION + 0.5) {
         throw new Error(t("errTooLong", { time: formatTime(duration) }));
       }
       currentDuration = duration;
       stopWorker();
       worker = new Worker("/transcribe-worker.js", { type: "module" });
-      worker.onmessage = onWorkerMessage;
+      worker.onmessage = (e) => {
+        if (run !== runToken) return;
+        onWorkerMessage(e);
+      };
       worker.onerror = (e) => {
+        if (run !== runToken) return;
         busy = false;
         stopWorker();
         progressCard.classList.add("hidden");
@@ -911,6 +979,7 @@
         [audio.buffer]
       );
     } catch (err) {
+      if (run !== runToken) return;
       busy = false;
       submitBtn.disabled = !selectedFile;
       recordBtn.disabled = false;
@@ -1199,11 +1268,15 @@
     const content = BUILDERS[fmt](currentSegments);
     const blob = new Blob([content], { type: MIME[fmt] + ";charset=utf-8" });
     const file = new File([blob], filename, { type: MIME[fmt] });
+    // Only phones and tablets get the share sheet; desktop always downloads.
+    const isTouchDevice = typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
     let canShare = false;
-    try {
-      canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
-    } catch (_) {
-      canShare = false;
+    if (isTouchDevice) {
+      try {
+        canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+      } catch (_) {
+        canShare = false;
+      }
     }
     if (canShare) {
       try {

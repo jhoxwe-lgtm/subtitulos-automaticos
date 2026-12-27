@@ -100,7 +100,9 @@ Para traducir, elige en **Subtítulos en** el idioma de salida (por ejemplo, Esp
 Requisitos: [Node.js](https://nodejs.org/) y `wrangler`.
 
 ```bash
-# Descarga los archivos de ONNX Runtime (~32 MB, no están en git)
+# Descarga los archivos de ONNX Runtime (~10 MB, no están en git)
+python site/scripts/fetch_ort.py     # Windows, macOS y Linux
+# o, si prefieres bash:
 bash site/scripts/fetch-ort.sh
 
 cd site
@@ -112,7 +114,7 @@ Abre `http://localhost:3000`.
 ### 3. Publicar en Cloudflare
 
 ```bash
-bash site/scripts/fetch-ort.sh   # solo la primera vez
+python site/scripts/fetch_ort.py   # solo la primera vez
 cd site
 npx wrangler deploy
 ```
@@ -162,7 +164,8 @@ uvicorn server:app --host 127.0.0.1 --port 8000
     ├── wrangler.jsonc        # Configuración de Wrangler
     ├── sites-manifest.json   # Manifiesto de Sites
     ├── scripts/
-    │   └── fetch-ort.sh      # Descarga los archivos de ONNX Runtime y verifica su SHA-256
+    │   ├── fetch_ort.py      # Descarga los archivos de ONNX Runtime y verifica su SHA-256
+    │   └── fetch-ort.sh      # Atajo en bash que llama a fetch_ort.py
     └── public/
         ├── index.html        # Interfaz
         ├── styles.css        # Estilos
@@ -195,7 +198,7 @@ Este proyecto usa la licencia [MIT](LICENSE). Puedes usarlo, copiarlo y modifica
 
 - **Tu archivo no se sube:** la app web decodifica y transcribe el audio en el navegador. Solo se descargan el modelo de voz desde Hugging Face y la librería de ONNX Runtime. La página publicada también carga el script de analítica de visitas que añade Cloudflare; ese script no recibe tu audio ni tu archivo.
 - **Sin claves ni datos privados en el repositorio:** el proyecto no usa tokens, contraseñas ni cuentas. `.gitignore` excluye entornos virtuales, registros, datos de trabajos, caché de Wrangler y archivos `.env`.
-- **Descargas verificadas:** `site/scripts/fetch-ort.sh` descarga por HTTPS y compara cada archivo de ONNX Runtime con su hash SHA-256 conocido. Si un archivo no coincide, no se guarda.
+- **Descargas verificadas:** `site/scripts/fetch_ort.py` (y su atajo `fetch-ort.sh`) descarga por HTTPS y compara cada archivo de ONNX Runtime con su hash SHA-256 conocido. Si un archivo no coincide, no se guarda.
 - **Cabeceras de seguridad:** el Worker añade una política CSP que solo permite recursos propios y las descargas de modelos desde Hugging Face, bloquea que la página se muestre dentro de otra página (`X-Frame-Options` y `frame-ancestors`), exige HTTPS (`Strict-Transport-Security`) y añade `X-Content-Type-Options`, `Referrer-Policy` y `Permissions-Policy` (sin cámara, micrófono ni ubicación), además de las cabeceras necesarias para WebAssembly multihilo. La única excepción externa es el script de analítica que Cloudflare añade a la página (`static.cloudflareinsights.com`).
 - **Texto tratado como texto:** los segmentos y los nombres de archivo se muestran con `textContent`, sin insertar HTML, así que un archivo no puede inyectar código en la página.
 - **Formatos validados:** solo se aceptan las extensiones de la lista permitida, con límite de 300 MB y 10 minutos.

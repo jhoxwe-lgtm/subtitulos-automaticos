@@ -229,6 +229,7 @@ select {
   transition: width 0.4s ease;
 }
 .progress-detail { margin: 10px 0 0; color: var(--muted); font-size: 0.92rem; }
+.progress-actions { margin-top: 14px; }
 
 .result-head {
   display: flex;
@@ -253,10 +254,17 @@ select {
 .segment {
   display: flex;
   gap: 14px;
+  width: 100%;
   padding: 9px 0;
+  border: none;
   border-bottom: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  font-family: inherit;
   font-size: 0.95rem;
+  text-align: left;
 }
+.segment.clickable:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .segment:last-child { border-bottom: none; }
 .segment-time {
   flex: none;

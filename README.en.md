@@ -100,7 +100,9 @@ To translate, choose the output language in **Subtitles in** (for example, Spani
 Requirements: [Node.js](https://nodejs.org/) and `wrangler`.
 
 ```bash
-# Downloads the ONNX Runtime files (~32 MB, not stored in git)
+# Downloads the ONNX Runtime files (~10 MB, not stored in git)
+python site/scripts/fetch_ort.py     # Windows, macOS and Linux
+# or, if you prefer bash:
 bash site/scripts/fetch-ort.sh
 
 cd site
@@ -112,7 +114,7 @@ Open `http://localhost:3000`.
 ### 3. Publish on Cloudflare
 
 ```bash
-bash site/scripts/fetch-ort.sh   # first time only
+python site/scripts/fetch_ort.py   # first time only
 cd site
 npx wrangler deploy
 ```
@@ -163,7 +165,8 @@ uvicorn server:app --host 127.0.0.1 --port 8000
     ├── wrangler.jsonc        # Wrangler configuration
     ├── sites-manifest.json   # Sites manifest
     ├── scripts/
-    │   └── fetch-ort.sh      # Downloads ONNX Runtime files and checks their SHA-256
+    │   ├── fetch_ort.py      # Downloads ONNX Runtime files and checks their SHA-256
+    │   └── fetch-ort.sh      # Bash shortcut that calls fetch_ort.py
     └── public/
         ├── index.html        # Interface
         ├── styles.css        # Styles
@@ -196,7 +199,7 @@ This project uses the [MIT](LICENSE) license. You can use, copy and modify it, a
 
 - **Your file is not uploaded:** the web app decodes and transcribes audio in the browser. Only the speech model from Hugging Face and the ONNX Runtime library are downloaded. The published page also loads the visit analytics script that Cloudflare adds; that script does not receive your audio or your file.
 - **No keys or private data in the repository:** the project uses no tokens, passwords or accounts. `.gitignore` excludes virtual environments, logs, job data, Wrangler cache and `.env` files.
-- **Verified downloads:** `site/scripts/fetch-ort.sh` downloads over HTTPS and compares every ONNX Runtime file with its known SHA-256 hash. If a file does not match, it is not saved.
+- **Verified downloads:** `site/scripts/fetch_ort.py` (and its `fetch-ort.sh` shortcut) downloads over HTTPS and compares every ONNX Runtime file with its known SHA-256 hash. If a file does not match, it is not saved.
 - **Security headers:** the Worker adds a CSP that only allows its own files and model downloads from Hugging Face, blocks the page from being shown inside another page (`X-Frame-Options` and `frame-ancestors`), requires HTTPS (`Strict-Transport-Security`) and adds `X-Content-Type-Options`, `Referrer-Policy` and `Permissions-Policy` (no camera, microphone or location), plus the headers needed for multi-threaded WebAssembly. The only external exception is the analytics script that Cloudflare adds to the page (`static.cloudflareinsights.com`).
 - **Text stays text:** segments and file names are shown with `textContent`, without inserting HTML, so a file cannot inject code into the page.
 - **Validated formats:** only extensions from the allowed list are accepted, with a 300 MB and 10 minute limit.

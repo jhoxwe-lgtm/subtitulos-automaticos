@@ -1,5 +1,6 @@
-// Runs Whisper inside the browser (WebGPU when available, otherwise WASM with
-// threads). The audio never leaves the device.
+// Runs Whisper inside the browser with WASM (using several threads when the
+// page is cross-origin isolated). WebGPU is not used on purpose: it gave wrong
+// results with these models (see the README). The audio never leaves the device.
 import { pipeline, env, Tensor, WhisperTextStreamer } from "./lib/transformers.js";
 
 // base is fast and light; small is more accurate with music and songs, but
@@ -352,12 +353,10 @@ self.onmessage = async (event) => {
   try {
     await transcribe(message);
   } catch (error) {
-    let text = (error && error.message) || "Error al transcribir.";
-    let code = "transcribe";
-    if (/fetch|network|load|download/i.test(text)) {
-      code = "modelDownload";
-      text = "No se pudo descargar el modelo. Revisa tu conexión a internet e inténtalo de nuevo.";
-    }
-    post({ type: "error", code, message: text });
+    // Send a code so the page can show the message in the page language.
+    const detail = (error && error.message) || "";
+    let code = "transcribeFailed";
+    if (/fetch|network|load|download/i.test(detail)) code = "modelDownload";
+    post({ type: "error", code, message: detail || "Error al transcribir." });
   }
 };
