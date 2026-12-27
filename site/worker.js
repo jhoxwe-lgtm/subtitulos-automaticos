@@ -30,12 +30,12 @@ export default {
     );
     headers.set("Cross-Origin-Opener-Policy", "same-origin");
     headers.set("Cross-Origin-Embedder-Policy", "require-corp");
-    headers.set("Cross-Origin-Resource-Policy", "cross-origin");
+    headers.set("Cross-Origin-Resource-Policy", "same-origin");
     headers.set("Content-Security-Policy", CSP);
     headers.set("X-Frame-Options", "DENY");
     headers.set("Strict-Transport-Security", "max-age=31536000");
     headers.set("X-Content-Type-Options", "nosniff");
-    headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+    headers.set("Referrer-Policy", "no-referrer");
     headers.set("Permissions-Policy", "camera=(), microphone=(self), geolocation=()");
     return new Response(response.body, {
       status: response.status,
