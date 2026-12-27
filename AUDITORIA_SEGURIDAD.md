@@ -43,11 +43,10 @@
 | Protección de `main` | Activa: sin force-push ni borrado; sin firmas obligatorias ni revisión obligatoria (un solo mantenedor). |
 | `.gitignore` | Excluye `.env*`, entornos virtuales, registros, `data/`, `out/`, `site/.wrangler/`, `site/public/ort/` y `site/public/models/`. |
 | Dependencias del navegador | Congeladas: Transformers.js 3.8.1 y ONNX Runtime Web 1.22.0-dev, con hash en `VERSION` y en `fetch_ort.py`. |
-| `requirements.txt` (Python legacy) | Sin fijar versiones; Dependabot propone subir `av` a 19.1.0 (PR #1 abierto, no fusionado). No afecta a la demo publicada. |
+| `requirements.txt` (Python legacy) | Versiones fijadas (PR #4): `fastapi==0.169.0`, `uvicorn[standard]==0.58.0`, `python-multipart==0.0.37`, `faster-whisper==1.2.1` y `av==16.1.0`. El PR #1 (`av` 19.1.0) se cerró porque rompe `faster-whisper` 1.2.1. No afecta a la demo publicada. |
 
 ## 4. Recomendaciones no aplicadas
 
-1. Decidir si se fusiona el PR #1 de Dependabot (`av` 19.1.0) o se fija `requirements.txt`; la versión Python está congelada como legacy.
-2. Si algún día se publica en un dominio propio, valorar quitar el beacon de analítica de la CSP.
-3. Activar revisión obligatoria en `main` solo si se añade otro mantenedor que pueda aprobar PRs.
-4. Activar en GitHub, a mano, *Secret scanning → Non-provider patterns* y *Validity checks* (ver tabla anterior).
+1. Si algún día se publica en un dominio propio, valorar quitar el beacon de analítica de la CSP.
+2. Activar revisión obligatoria en `main` solo si se añade otro mantenedor que pueda aprobar PRs.
+3. Activar en GitHub, a mano, *Secret scanning → Non-provider patterns* y *Validity checks* (ver tabla anterior).
