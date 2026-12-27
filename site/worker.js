@@ -5,10 +5,8 @@ const CSP = [
   "default-src 'self'",
   "script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com",
   "worker-src 'self' blob:",
-  "style-src 'self'",
   "img-src 'self' data: blob:",
   "media-src 'self' blob:",
-  "font-src 'self'",
   "connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co https://cloudflareinsights.com",
   "object-src 'none'",
   "base-uri 'self'",
@@ -20,10 +18,12 @@ export default {
   async fetch(request, env) {
     const response = await env.ASSETS.fetch(request);
     const headers = new Headers(response.headers);
-    // Pinned libraries and ORT files never change without a new release;
-    // the page and app files must be checked again on each visit.
+    // Only third-party files pinned by version and hash (the bundled
+    // Transformers.js and ONNX Runtime) can be cached forever. The app files
+    // and the small local modules change with the app, so check them again.
     const path = new URL(request.url).pathname;
-    const immutable = path.startsWith("/lib/") || path.startsWith("/ort/");
+    const immutable =
+      path === "/lib/transformers.js" || path.startsWith("/ort/");
     headers.set(
       "Cache-Control",
       immutable ? "public, max-age=31536000, immutable" : "no-cache"
