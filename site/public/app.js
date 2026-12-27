@@ -1,3 +1,5 @@
+import { toSrt, toVtt, toTxt } from "./lib/subtitles.js";
+
 (function () {
   "use strict";
 
@@ -1226,38 +1228,7 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
-  // Subtitle formats: same rules as subtitles.py.
-  function pad(n, width) {
-    return String(n).padStart(width, "0");
-  }
-  function srtTime(seconds) {
-    const msTotal = Math.max(0, Math.round(seconds * 1000));
-    const ms = msTotal % 1000;
-    const totalS = Math.floor(msTotal / 1000);
-    const s = totalS % 60;
-    const totalM = Math.floor(totalS / 60);
-    const m = totalM % 60;
-    const h = Math.floor(totalM / 60);
-    return pad(h, 2) + ":" + pad(m, 2) + ":" + pad(s, 2) + "," + pad(ms, 3);
-  }
-  function vttTime(seconds) {
-    return srtTime(seconds).replace(",", ".");
-  }
-  function toSrt(segments) {
-    return segments
-      .map((seg, i) => (i + 1) + "\n" + srtTime(seg.start) + " --> " + srtTime(seg.end) + "\n" + seg.text + "\n")
-      .join("\n");
-  }
-  function toVtt(segments) {
-    const blocks = ["WEBVTT\n"];
-    for (const seg of segments) {
-      blocks.push(vttTime(seg.start) + " --> " + vttTime(seg.end) + "\n" + seg.text + "\n");
-    }
-    return blocks.join("\n");
-  }
-  function toTxt(segments) {
-    return segments.map((seg) => seg.text).join("\n") + (segments.length ? "\n" : "");
-  }
+  // Formats come from lib/subtitles.js (shared with the worker and the tests).
   const BUILDERS = { srt: toSrt, vtt: toVtt, txt: toTxt };
   const MIME = { srt: "application/x-subrip", vtt: "text/vtt", txt: "text/plain" };
 

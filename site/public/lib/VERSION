@@ -1,0 +1,16 @@
+name: transformers.js
+package: "@huggingface/transformers"
+version: 3.8.1
+file: transformers.js (bundled, minified)
+sha256: c5d71349ab720e1c7e1dd91095fa88d5aaa83fc4e998946290fc5bb57c3f4893
+bundled onnxruntime-web: 1.22.0-dev.20250409-89f8206ba4
+verified: 2026-12-27
+
+How to update:
+1. Replace site/public/lib/transformers.js with the new bundle.
+2. Update version and sha256 here (sha256sum site/public/lib/transformers.js).
+3. Check which onnxruntime-web version the bundle uses. If it changed, update
+   the version and the file hashes in site/scripts/fetch_ort.py, delete
+   site/public/ort/ and run the download again.
+4. Run: node --test "site/tests/*.test.mjs"  and  python -m unittest discover -s tests
+   Then do a short transcription in the browser.

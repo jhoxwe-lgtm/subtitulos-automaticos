@@ -97,27 +97,36 @@ To translate, choose the output language in **Subtitles in** (for example, Spani
 
 ### 2. Locally (web app)
 
-Requirements: [Node.js](https://nodejs.org/) and `wrangler`.
+You only need Python 3.10 or newer. Node and Wrangler are not needed.
 
 ```bash
-# Downloads the ONNX Runtime files (~10 MB, not stored in git)
-python site/scripts/fetch_ort.py     # Windows, macOS and Linux
-# or, if you prefer bash:
-bash site/scripts/fetch-ort.sh
+python site/scripts/fetch_ort.py   # once: ~10 MB, not stored in git
+python serve_local.py              # opens http://127.0.0.1:3000
+```
 
+On Windows you can use `py` instead of `python` (for example `py serve_local.py`). `serve_local.py` serves `site/public`, adds the `COOP`/`COEP` headers (for multi-threaded WebAssembly), rejects host names that are not local and opens the browser. Options: `--port 3000`, `--dir site/public`, `--no-browser`. Always use the same port so the model cache is kept.
+
+### 3. Locally with Wrangler (optional)
+
+If you want the same environment as Cloudflare, install [Node.js](https://nodejs.org/) and use Wrangler:
+
+```bash
+python site/scripts/fetch_ort.py
 cd site
 npx wrangler dev --port 3000
 ```
 
-Open `http://localhost:3000`.
-
-### 3. Publish on Cloudflare
+### 4. Publish on Cloudflare
 
 ```bash
 python site/scripts/fetch_ort.py   # first time only
 cd site
 npx wrangler deploy
 ```
+
+### 5. Using it without internet
+
+The first time, the app downloads the speech model from Hugging Face: about 80 MB for **Normal** and about 240 MB for **High for songs**. The translator adds about 115 MB per language. The browser keeps these files in its cache, tied to the origin and port: if you always use `http://127.0.0.1:3000`, you do not need to download them again and the app can reuse them without a connection. If you change the port or the host name, the browser treats it as another site and downloads them again. We have not tested this in every browser; if the download fails offline, the app shows a warning.
 
 The project uses `site/wrangler.jsonc` (Worker + static assets with `run_worker_first`) and `site/sites-manifest.json` for the Sites manifest format.
 
@@ -155,7 +164,9 @@ uvicorn server:app --host 127.0.0.1 --port 8000
 ├── README.en.md              # This file
 ├── requirements.txt          # Python version dependencies
 ├── server.py                 # FastAPI API (server version)
+├── serve_local.py            # Local Python server (COOP/COEP headers)
 ├── subtitles.py              # Builds SRT, VTT and TXT (Python)
+├── tests/                    # Python tests (headers and JS parity)
 ├── static/                   # Python version interface
 │   ├── index.html
 │   ├── app.js
@@ -167,15 +178,33 @@ uvicorn server:app --host 127.0.0.1 --port 8000
     ├── scripts/
     │   ├── fetch_ort.py      # Downloads ONNX Runtime files and checks their SHA-256
     │   └── fetch-ort.sh      # Bash shortcut that calls fetch_ort.py
+    ├── tests/
+    │   └── subtitles.test.mjs  # Text and format tests (node --test)
     └── public/
         ├── index.html        # Interface
         ├── styles.css        # Styles
-        ├── app.js            # Logic: language, theme, decoding, progress, formats, download
+        ├── app.js            # Logic: language, theme, decoding, progress, download
         ├── theme.js          # Applies the saved theme before the page paints
         ├── transcribe-worker.js  # Whisper in a Web Worker
-        ├── lib/transformers.js   # Bundled Transformers.js
+        ├── lib/
+        │   ├── subtitles.js  # Pure helpers: text and SRT/VTT/TXT formats
+        │   ├── VERSION       # Transformers.js version and hash
+        │   └── transformers.js   # Bundled Transformers.js
         └── ort/              # ONNX Runtime (downloaded, not in git)
 ```
+
+---
+
+## 🧪 Tests
+
+```bash
+node --test "site/tests/*.test.mjs"        # text, segments and formats
+python -m unittest discover -s tests       # server headers and JS/Python parity
+```
+
+The Python tests use only the standard library. The parity test compares the output of `subtitles.py` with `site/public/lib/subtitles.js` and is skipped when Node is not installed.
+
+To update Transformers.js: replace `site/public/lib/transformers.js`, write the version and hash in `site/public/lib/VERSION`, update the version and hashes in `site/scripts/fetch_ort.py` if ONNX Runtime changed, delete `site/public/ort/`, download the files again and run the tests.
 
 ---
 
@@ -214,7 +243,7 @@ This project uses the [MIT](LICENSE) license. You can use, copy and modify it, a
 - **Approximate times:** without word-level timestamps, timing is calculated per segment; very fast phrases may be slightly off.
 - **Slower first time:** the model must be downloaded (~80 MB for Normal, ~240 MB for High). After that it stays saved in the browser.
 - **Phone performance:** large models are slower and use more memory; on modest phones it can be slow.
-- **Browsers:** an up-to-date Chrome or Safari is needed (Web Audio + WebAssembly).
+- **Browsers:** an up-to-date Chrome or Edge is recommended. Recent Safari works for transcription; Firefox works in general, but microphone recording and the share sheet may vary. We have not tested every browser.
 
 ---
 
