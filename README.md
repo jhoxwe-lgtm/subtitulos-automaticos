@@ -100,7 +100,7 @@ Para traducir, elige en **Subtítulos en** el idioma de salida (por ejemplo, Esp
 Solo necesitas Python 3.10 o superior. No hace falta Node ni Wrangler.
 
 ```bash
-python site/scripts/fetch_ort.py   # una vez: ~10 MB, no están en git
+python site/scripts/fetch_ort.py   # una vez: ~32 MB, no están en git
 python serve_local.py              # abre http://127.0.0.1:3000
 ```
 
@@ -146,7 +146,7 @@ python site/scripts/fetch_models.py --model base    # solo Whisper base
 python serve_local.py
 ```
 
-Los modelos se guardan en `site/public/models/` (no están en git) y `fetch_models.py` verifica el tamaño de cada archivo y el SHA-256 de los ONNX. Si un modelo está instalado, la app lo carga solo desde `/models/` y no hace peticiones a `huggingface.co` para ese modelo. Los modelos que no estén instalados se siguen descargando desde Hugging Face. Una instalación completa ocupa unos 580 MB más ONNX Runtime (~10 MB).
+Los modelos se guardan en `site/public/models/` (no están en git) y `fetch_models.py` verifica el tamaño de cada archivo y el SHA-256 de los ONNX. Si un modelo está instalado, la app lo carga solo desde `/models/` y no hace peticiones a `huggingface.co` para ese modelo. Los modelos que no estén instalados se siguen descargando desde Hugging Face. Una instalación completa ocupa unos 580 MB más ONNX Runtime (~32 MB).
 
 El proyecto usa `site/wrangler.jsonc` (Worker + assets estáticos con `run_worker_first`) y `site/sites-manifest.json` para el formato de manifiesto de Sites.
 
@@ -229,7 +229,7 @@ python -m unittest discover -s tests       # cabeceras del servidor y paridad JS
 
 Las pruebas de Python usan solo la biblioteca estándar. La de paridad compara la salida de `subtitles.py` con `site/public/lib/subtitles.js` y se omite si no hay Node instalado.
 
-Para actualizar Transformers.js: sustituye `site/public/lib/transformers.js`, anota la versión y el hash en `site/public/lib/VERSION`, actualiza la versión y los hashes de `site/scripts/fetch_ort.py` si cambia ONNX Runtime, borra `site/public/ort/`, vuelve a descargar y corre las pruebas.
+Para actualizar Transformers.js: sustituye `site/public/lib/transformers.js`, anota la versión y el hash en `site/public/lib/VERSION`, actualiza la versión y los hashes de `site/scripts/fetch_ort.py` si cambia ONNX Runtime, borra `site/public/ort/`, vuelve a descargar y corre las pruebas. ONNX Runtime necesita sus cuatro archivos (incluidos los `jsep`), aunque la app use solo WASM.
 
 Dependabot (`.github/dependabot.yml`) revisa cada semana `requirements.txt` de la versión Python. Las librerías empaquetadas del navegador (`transformers.js` y ONNX Runtime) se actualizan a mano con el procedimiento anterior; sus versiones están fijadas en `site/public/lib/VERSION` y en `site/scripts/fetch_ort.py`.
 

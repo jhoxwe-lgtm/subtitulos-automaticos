@@ -21,7 +21,13 @@ DEFAULT_DIR = os.path.join(ROOT, "site", "public")
 ALLOWED_HOSTS = {"127.0.0.1", "localhost", "::1"}
 
 # ONNX Runtime files needed by the worker (same as site/scripts/fetch_ort.py).
-ORT_FILES = ("ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm")
+# The bundled onnxruntime-web also loads the jsep pair for the WASM backend.
+ORT_FILES = (
+    "ort-wasm-simd-threaded.mjs",
+    "ort-wasm-simd-threaded.wasm",
+    "ort-wasm-simd-threaded.jsep.mjs",
+    "ort-wasm-simd-threaded.jsep.wasm",
+)
 
 CSP = "; ".join([
     "default-src 'self'",

@@ -91,6 +91,7 @@ Tareas en paralelo posible: las de la Fase 1 son casi independientes entre sí.
 - **Hecho cuando:** desde una carpeta `public/ort/` vacía, `python site/scripts/fetch_ort.py` descarga 2 archivos, verifica hashes y la app transcribe igual. `du -sh site/public/ort` ≈ 10–11 MB.
 - **Prueba:** transcripción de humo en local después de borrar `ort/` y volver a descargar.
 - **Riesgo:** bajo. Si se quisiera WebGPU en el futuro habría que volver a añadir `jsep`; dejarlo anotado en el README.
+- **Corrección (27-12-2026):** quitar `jsep` rompió la transcripción. El `transformers.js` empaquetado carga `ort-wasm-simd-threaded.jsep.mjs` y `.jsep.wasm` también con `device: "wasm"`. Se restauraron los cuatro archivos en `fetch_ort.py`, `serve_local.py` y la documentación (~32 MB).
 
 ### T1.3 · Descarga directa en escritorio y hoja de compartir solo en móvil (S)
 - **Ref.:** M1, R6.

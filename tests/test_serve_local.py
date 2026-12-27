@@ -59,6 +59,14 @@ class ServeLocalTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(hdrs["content-type"], "application/octet-stream")
 
+    def test_ort_files_match_downloader(self):
+        import importlib.util
+        script = Path(__file__).resolve().parent.parent / "site" / "scripts" / "fetch_ort.py"
+        spec = importlib.util.spec_from_file_location("fetch_ort", script)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        self.assertEqual(set(serve_local.ORT_FILES), set(module.FILES))
+
     def test_rejects_foreign_host(self):
         status, _, _ = self.request("/", host="evil.example")
         self.assertEqual(status, 403)

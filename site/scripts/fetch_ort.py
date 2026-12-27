@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Download the ONNX Runtime WebAssembly files used by the app.
 
-The files are large (about 10 MB) and are not stored in git. The version
+The files are large (about 32 MB) and are not stored in git. The version
 matches the onnxruntime-web bundled in site/public/lib/transformers.js.
-Each file is checked against its SHA-256 hash, so a changed or corrupted
-download is rejected.
+The bundle loads the jsep build even when WebGPU is off, so all four files
+are required for WASM transcription. Each file is checked against its
+SHA-256 hash, so a changed or corrupted download is rejected.
 
 Works on Windows, macOS and Linux with only the Python standard library:
     python site/scripts/fetch_ort.py
@@ -25,6 +26,9 @@ DEST_DIR = os.path.join(ROOT, "public", "ort")
 FILES = {
     "ort-wasm-simd-threaded.mjs": "43c25054b6b9ac000f786c65545ff83a45f871e0e310e8c2f4d48a363bb66db4",
     "ort-wasm-simd-threaded.wasm": "f061472c6e77d6d50d079aacdc0ff9b63fee287ddd2cbf46cf62438d3891de2b",
+    # The bundled onnxruntime-web loads this jsep pair even for the WASM backend.
+    "ort-wasm-simd-threaded.jsep.mjs": "08fb86ec433c78bfb032c5d84a68b8e8e5a8d81268fa39e24314179a5767a5b9",
+    "ort-wasm-simd-threaded.jsep.wasm": "c46655e8a94afc45338d4cb2b840475f88e5012d524509916e505079c00bfa39",
 }
 
 
