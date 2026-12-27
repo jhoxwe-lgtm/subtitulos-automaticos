@@ -130,18 +130,33 @@ export function srtTime(seconds) {
 export function vttTime(seconds) {
   return srtTime(seconds).replace(",", ".");
 }
+// Clean segment text so it cannot break the subtitle format: no stray carriage
+// returns, no blank lines and no "-->" arrow. Same rule as subtitles.py.
+export function cleanText(text) {
+  return String(text == null ? "" : text)
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .join("\n")
+    .replace(/-->/g, "→");
+}
+// VTT reads tags and entities, so escape &, < and >.
+export function vttText(text) {
+  return cleanText(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
 export function toSrt(segments) {
   return segments
-    .map((seg, i) => (i + 1) + "\n" + srtTime(seg.start) + " --> " + srtTime(seg.end) + "\n" + seg.text + "\n")
+    .map((seg, i) => (i + 1) + "\n" + srtTime(seg.start) + " --> " + srtTime(seg.end) + "\n" + cleanText(seg.text) + "\n")
     .join("\n");
 }
 export function toVtt(segments) {
   const blocks = ["WEBVTT\n"];
   for (const seg of segments) {
-    blocks.push(vttTime(seg.start) + " --> " + vttTime(seg.end) + "\n" + seg.text + "\n");
+    blocks.push(vttTime(seg.start) + " --> " + vttTime(seg.end) + "\n" + vttText(seg.text) + "\n");
   }
   return blocks.join("\n");
 }
 export function toTxt(segments) {
-  return segments.map((seg) => seg.text).join("\n") + (segments.length ? "\n" : "");
+  return segments.map((seg) => cleanText(seg.text)).join("\n") + (segments.length ? "\n" : "");
 }

@@ -104,7 +104,7 @@ python site/scripts/fetch_ort.py   # once: ~10 MB, not stored in git
 python serve_local.py              # opens http://127.0.0.1:3000
 ```
 
-On Windows you can use `py` instead of `python` (for example `py serve_local.py`). `serve_local.py` serves `site/public`, adds the `COOP`/`COEP` headers (for multi-threaded WebAssembly), rejects host names that are not local and opens the browser. Options: `--port 3000`, `--dir site/public`, `--no-browser`. Always use the same port so the model cache is kept.
+On Windows you can use `py` instead of `python` (for example `py serve_local.py`). `serve_local.py` serves `site/public`, adds the `COOP`/`COEP` headers (for multi-threaded WebAssembly), rejects host names that are not local and opens the browser. Options: `--port 3000`, `--dir site/public`, `--no-browser`. Always use the same port so the model cache is kept. The page uses absolute paths (`/app.js`, `/theme.js`, `/styles.css`), so the app must be served from the site root; it is not made for a subpath.
 
 If you work with long videos locally, the browser needs memory to decode the audio. To use less memory, convert the file to MP3 or WAV first with [ffmpeg](https://ffmpeg.org/):
 
@@ -134,7 +134,7 @@ npx wrangler deploy
 
 ### 5. Using it without internet
 
-**Notice on the page.** If the browser has no connection, the page shows a notice: the app will use the saved copy of the model if it exists in this browser. If there is no copy, the first download needs internet. Next to **Quality** it shows "Model saved in this browser" when the app finds the model in the browser cache.
+**Notice on the page.** If the browser has no connection, the page shows a notice: the app will use the saved copy of the model if it exists in this browser. If there is no copy, the first download needs internet.
 
 **Browser cache.** The first time, the app downloads the speech model from Hugging Face: about 80 MB for **Normal** and about 240 MB for **High for songs**. The translator adds about 115 MB per language. The browser keeps these files in its cache (`transformers-cache`), tied to the origin and port: if you always use `http://127.0.0.1:3000`, you do not need to download them again and the app can reuse them without a connection. If you change the port or the host name, the browser treats it as another site and downloads them again. We have not tested this in every browser.
 
@@ -155,6 +155,8 @@ The project uses `site/wrangler.jsonc` (Worker + static assets with `run_worker_
 ## 🐍 Server version (Python, alternative)
 
 The repository root has an older version with **FastAPI + faster-whisper** that transcribes on the server. The web app in `site/` is the published one and does not depend on this code.
+
+**Older version (`legacy`), it gets no improvements or new features.** It stays for people who prefer to transcribe on the server. The subtitle logic is duplicated in `subtitles.py` and `site/public/lib/subtitles.js`: if you change the formats in JavaScript, copy the change to Python or retire this version. The queue accepts up to 6 active jobs; when it is full, it answers with HTTP 429.
 
 ```bash
 python -m venv .venv
@@ -230,6 +232,8 @@ The Python tests use only the standard library. The parity test compares the out
 
 To update Transformers.js: replace `site/public/lib/transformers.js`, write the version and hash in `site/public/lib/VERSION`, update the version and hashes in `site/scripts/fetch_ort.py` if ONNX Runtime changed, delete `site/public/ort/`, download the files again and run the tests.
 
+Dependabot (`.github/dependabot.yml`) checks `requirements.txt` of the Python version every week. The bundled browser libraries (`transformers.js` and ONNX Runtime) are updated by hand with the procedure above; their versions are pinned in `site/public/lib/VERSION` and in `site/scripts/fetch_ort.py`.
+
 ---
 
 ## 📝 Subtitle formats
@@ -265,6 +269,7 @@ This project uses the [MIT](LICENSE) license. You can use, copy and modify it, a
 - **Songs:** Whisper is made for speech. With loud music, choruses or unclear voices it may get words wrong. For songs choose **High for songs** and pick the language **manually**.
 - **Translation:** only available between Spanish and English, done sentence by sentence (it can sound a bit literal) and the first time it downloads a model of about 115 MB. On phones, translating a long audio takes longer.
 - **Approximate times:** without word-level timestamps, timing is calculated per segment; very fast phrases may be slightly off.
+- **Language detection:** if the model cannot detect the language, the app warns and uses English.
 - **Slower first time:** the model must be downloaded (~80 MB for Normal, ~240 MB for High). After that it stays saved in the browser.
 - **Phone performance:** large models are slower and use more memory; on modest phones it can be slow.
 - **Browsers:** an up-to-date Chrome or Edge is recommended. Recent Safari works for transcription; Firefox works in general, but microphone recording and the share sheet may vary. We have not tested every browser.

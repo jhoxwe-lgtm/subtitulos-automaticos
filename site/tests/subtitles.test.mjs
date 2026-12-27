@@ -11,6 +11,8 @@ import {
   toSrt,
   toVtt,
   toTxt,
+  cleanText,
+  vttText,
 } from "../public/lib/subtitles.js";
 
 test("srtTime and vttTime format and round", () => {
@@ -35,6 +37,29 @@ test("toSrt, toVtt and toTxt on two segments", () => {
     "WEBVTT\n\n00:00:00.500 --> 00:00:02.250\nHola\n\n00:00:02.250 --> 00:00:04.000\nMundo\n"
   );
   assert.equal(toTxt(segs), "Hola\nMundo\n");
+});
+
+test("cleanText and vttText protect the subtitle format", () => {
+  assert.equal(cleanText("Hola --> adiós\r\n\r\nsegunda línea"), "Hola → adiós\nsegunda línea");
+  assert.equal(vttText("<i>literal</i> & más"), "&lt;i&gt;literal&lt;/i&gt; &amp; más");
+});
+
+test("toSrt, toVtt and toTxt clean arrows and blank lines", () => {
+  const segs = [
+    { start: 0, end: 1, text: "Hola --> adiós\r\n\r\nsegunda línea" },
+    { start: 1, end: 2, text: "Texto <i>literal</i> & más" },
+  ];
+  const srt = toSrt(segs);
+  assert.ok(srt.includes("Hola → adiós\nsegunda línea"));
+  assert.ok(!srt.includes("--> adiós"));
+  assert.ok(!srt.includes("\n\n\n"));
+  assert.ok(srt.includes("<i>literal</i> & más"));
+  const vtt = toVtt(segs);
+  assert.ok(vtt.includes("Hola → adiós\nsegunda línea"));
+  assert.ok(!vtt.includes("\n\n\n"));
+  assert.ok(vtt.includes("Texto &lt;i&gt;literal&lt;/i&gt; &amp; más"));
+  assert.ok(!vtt.includes("<i>"));
+  assert.equal(toTxt(segs), "Hola → adiós\nsegunda línea\nTexto <i>literal</i> & más\n");
 });
 
 test("empty input", () => {

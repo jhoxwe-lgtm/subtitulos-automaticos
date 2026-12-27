@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SEGMENTS = [
     {"start": 0.5, "end": 2.346, "text": "Hola mundo"},
     {"start": 2.346, "end": 61.259, "text": "Segunda línea"},
+    {"start": 61.259, "end": 62.0, "text": "A --> B\r\n\r\n<i>C</i> & D"},
 ]
 
 

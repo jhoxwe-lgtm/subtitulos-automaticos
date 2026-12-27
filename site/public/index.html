@@ -120,7 +120,6 @@
             <option value="base" selected data-i18n="optBase">Normal (voz, rápido)</option>
             <option value="small" data-i18n="optSmall">Alta para canciones (descarga 240 MB)</option>
           </select>
-          <small id="cacheHint" class="field-hint hidden" data-i18n="modelSaved">Modelo guardado en este navegador: puedes usarlo sin conexión.</small>
         </label>
         <label class="field">
           <span data-i18n="targetLabel">Subtítulos en</span>
@@ -149,6 +148,7 @@
     </section>
 
     <section class="card hidden" id="resultCard">
+      <p id="langWarning" class="notice notice-strong hidden" role="status" data-i18n="langFallback">No se pudo detectar el idioma; se usó inglés.</p>
       <div class="result-head">
         <div>
           <h2 data-i18n="resultH2">Subtítulos listos</h2>

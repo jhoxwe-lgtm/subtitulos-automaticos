@@ -114,32 +114,45 @@ async function getTranscriber(modelKey) {
 // Detect the spoken language from the first 30 seconds. transformers.js does
 // not run Whisper language detection on its own, so we read the logits of the
 // first decoder step (after <|startoftranscript|>) and pick the best language token.
+// Returns null if detection is not possible; the caller warns and uses English.
 async function detectLanguage(t, audio) {
   const model = t.model;
   const gc = model.generation_config;
-  if (!gc || !gc.lang_to_id) return "en";
-
-  const inputs = await t.processor(audio);
-  const output = await model.forward({
-    input_features: inputs.input_features,
-    decoder_input_ids: new Tensor("int64", [gc.decoder_start_token_id], [1, 1]),
-  });
-  const logits = output.logits;
-  const vocab = logits.dims[logits.dims.length - 1];
-  const offset = logits.data.length - vocab;
-
-  let best = null;
-  let bestValue = -Infinity;
-  for (const [token, id] of Object.entries(gc.lang_to_id)) {
-    const code = token.replace(/^<\|/, "").replace(/\|>$/, "");
-    if (code.length !== 2 || id >= vocab) continue;
-    const value = logits.data[offset + id];
-    if (value > bestValue) {
-      bestValue = value;
-      best = code;
-    }
+  if (!gc || !gc.lang_to_id) {
+    console.warn("Language detection skipped: the model has no lang_to_id.");
+    return null;
   }
-  return best || "en";
+
+  try {
+    const inputs = await t.processor(audio);
+    const output = await model.forward({
+      input_features: inputs.input_features,
+      decoder_input_ids: new Tensor("int64", [gc.decoder_start_token_id], [1, 1]),
+    });
+    const logits = output.logits;
+    const vocab = logits.dims[logits.dims.length - 1];
+    const offset = logits.data.length - vocab;
+
+    let best = null;
+    let bestValue = -Infinity;
+    for (const [token, id] of Object.entries(gc.lang_to_id)) {
+      const code = token.replace(/^<\|/, "").replace(/\|>$/, "");
+      if (code.length !== 2 || id >= vocab) continue;
+      const value = logits.data[offset + id];
+      if (value > bestValue) {
+        bestValue = value;
+        best = code;
+      }
+    }
+    if (!best) {
+      console.warn("Language detection failed: no language token was found.");
+      return null;
+    }
+    return best;
+  } catch (error) {
+    console.warn("Language detection failed: " + ((error && error.message) || error));
+    return null;
+  }
 }
 
 async function getTranslator(pair) {
@@ -220,10 +233,18 @@ async function transcribe(message) {
 
   let lang = language;
   let detected = language === "auto" ? null : language;
+  let detectionFailed = false;
   if (language === "auto") {
     post({ type: "status", stage: "detecting" });
-    lang = await detectLanguage(t, audio);
-    detected = lang;
+    const guess = await detectLanguage(t, audio);
+    if (guess) {
+      lang = guess;
+      detected = guess;
+    } else {
+      // transformers.js uses English when no language is given.
+      lang = "en";
+      detectionFailed = true;
+    }
   }
 
   post({ type: "status", stage: "transcribing", language: lang });
@@ -262,6 +283,7 @@ async function transcribe(message) {
   post({
     type: "result",
     detected_language: detected,
+    detection_failed: detectionFailed,
     duration,
     segments,
     backend,

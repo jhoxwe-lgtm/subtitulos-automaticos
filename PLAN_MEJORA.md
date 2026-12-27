@@ -261,6 +261,7 @@ Tareas en paralelo posible: las de la Fase 1 son casi independientes entre sí.
 
 ### T4.1 · Decidir el futuro de la versión Python (S–M)
 - **Ref.:** M4, M6, M7, R7; decisión D1.
+- **Decisión (27-12-2026):** D1 = (b) congelar Python como `legacy`. La lógica de subtítulos queda duplicada en `subtitles.py` y `site/public/lib/subtitles.js`: si cambia el formato en JavaScript, hay que replicarlo en Python o retirar esa versión.
 - **Si se congela como `legacy` (recomendado):**
   1. Añadir un aviso en `README.md`, `README.en.md`, `server.py` y `static/index.html`: "Versión anterior, no recibe mejoras; la app principal es `site/`".
   2. Corregir `@app.on_event("startup")` (~204) → `lifespan` (contexto asíncrono) para que no salgan avisos.

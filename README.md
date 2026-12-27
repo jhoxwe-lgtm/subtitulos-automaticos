@@ -104,7 +104,7 @@ python site/scripts/fetch_ort.py   # una vez: ~10 MB, no están en git
 python serve_local.py              # abre http://127.0.0.1:3000
 ```
 
-En Windows puedes usar `py` en lugar de `python` (por ejemplo `py serve_local.py`). `serve_local.py` sirve `site/public`, añade las cabeceras `COOP`/`COEP` (para WebAssembly multihilo), rechaza nombres de host que no sean locales y abre el navegador. Opciones: `--port 3000`, `--dir site/public`, `--no-browser`. Usa siempre el mismo puerto para no perder la caché de los modelos.
+En Windows puedes usar `py` en lugar de `python` (por ejemplo `py serve_local.py`). `serve_local.py` sirve `site/public`, añade las cabeceras `COOP`/`COEP` (para WebAssembly multihilo), rechaza nombres de host que no sean locales y abre el navegador. Opciones: `--port 3000`, `--dir site/public`, `--no-browser`. Usa siempre el mismo puerto para no perder la caché de los modelos. Las rutas de la página son absolutas (`/app.js`, `/theme.js`, `/styles.css`), así que la app debe servirse desde la raíz del sitio; no está pensada para una subruta.
 
 Si trabajas con videos largos en local, el navegador necesita memoria para decodificar el audio. Para reducir el uso de memoria, convierte antes a MP3 o WAV con [ffmpeg](https://ffmpeg.org/):
 
@@ -134,7 +134,7 @@ npx wrangler deploy
 
 ### 5. Uso sin internet
 
-**Aviso en la página.** Si el navegador no tiene conexión, la página muestra un aviso: se usará la copia guardada del modelo si existe en este navegador. Si no hay copia, la primera descarga necesita internet. Junto a **Calidad** aparece "Modelo guardado en este navegador" cuando la app encuentra el modelo en la caché del navegador.
+**Aviso en la página.** Si el navegador no tiene conexión, la página muestra un aviso: se usará la copia guardada del modelo si existe en este navegador. Si no hay copia, la primera descarga necesita internet.
 
 **Caché del navegador.** La primera vez, la app descarga el modelo de voz desde Hugging Face: unos 80 MB en **Normal** y unos 240 MB en **Alta para canciones**. El traductor añade unos 115 MB por idioma. El navegador guarda estos archivos en su caché (`transformers-cache`), ligada al origen y al puerto: si usas siempre `http://127.0.0.1:3000`, no hace falta volver a descargarlos y la app puede reutilizarlos aunque no tengas conexión. Si cambias de puerto o de nombre, el navegador lo trata como otro sitio y vuelve a descargar. No lo hemos probado en todos los navegadores.
 
@@ -155,6 +155,8 @@ El proyecto usa `site/wrangler.jsonc` (Worker + assets estáticos con `run_worke
 ## 🐍 Versión servidor (Python, alternativa)
 
 En la raíz del repositorio hay una versión anterior con **FastAPI + faster-whisper** que transcribe en el servidor. La app web de `site/` es la que está publicada y no depende de este código.
+
+**Versión anterior (`legacy`), no recibe mejoras ni nuevas funciones.** Se mantiene para quien prefiera transcribir en el servidor. La lógica de subtítulos está duplicada en `subtitles.py` y `site/public/lib/subtitles.js`: si cambias los formatos en JavaScript, replica el cambio en Python o retira esta versión. La cola admite hasta 6 trabajos activos; si se llena, responde con el código HTTP 429.
 
 ```bash
 python -m venv .venv
@@ -229,6 +231,8 @@ Las pruebas de Python usan solo la biblioteca estándar. La de paridad compara l
 
 Para actualizar Transformers.js: sustituye `site/public/lib/transformers.js`, anota la versión y el hash en `site/public/lib/VERSION`, actualiza la versión y los hashes de `site/scripts/fetch_ort.py` si cambia ONNX Runtime, borra `site/public/ort/`, vuelve a descargar y corre las pruebas.
 
+Dependabot (`.github/dependabot.yml`) revisa cada semana `requirements.txt` de la versión Python. Las librerías empaquetadas del navegador (`transformers.js` y ONNX Runtime) se actualizan a mano con el procedimiento anterior; sus versiones están fijadas en `site/public/lib/VERSION` y en `site/scripts/fetch_ort.py`.
+
 ---
 
 ## 📝 Formatos de subtítulos
@@ -264,6 +268,7 @@ Este proyecto usa la licencia [MIT](LICENSE). Puedes usarlo, copiarlo y modifica
 - **Canciones:** Whisper está hecho para voz. Con música fuerte, coros o voces poco claras puede confundir palabras. Para canciones elige **Alta para canciones** y el idioma **a mano**.
 - **Traducción:** solo está disponible entre español e inglés, se hace línea por línea (puede sonar algo literal) y la primera vez descarga un modelo de unos 115 MB. En el teléfono, traducir un audio largo tarda más.
 - **Tiempos aproximados:** al no haber tiempos por palabra, la sincronización se calcula por segmentos; en frases muy rápidas puede variar un poco.
+- **Detección de idioma:** si el modelo no permite detectar el idioma, la app lo avisa y usa inglés.
 - **Primera vez más lenta:** hay que descargar el modelo (~80 MB en Normal, ~240 MB en Alta). Luego queda guardado en el navegador.
 - **Rendimiento en el teléfono:** modelos grandes tardan más y consumen memoria; en móviles modestos puede ser lento.
 - **Navegadores:** se recomienda Chrome o Edge actualizados. Safari reciente funciona para la transcripción; Firefox funciona en general, pero la grabación con micrófono y el menú de compartir pueden variar. No lo hemos probado en todos los navegadores.

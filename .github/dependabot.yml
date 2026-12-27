@@ -1,3 +1,6 @@
+# pip covers requirements.txt (the Python legacy version).
+# The bundled browser libraries (transformers.js and ONNX Runtime) are updated
+# by hand; see site/public/lib/VERSION. There are no GitHub Actions workflows yet.
 version: 2
 updates:
   - package-ecosystem: "pip"

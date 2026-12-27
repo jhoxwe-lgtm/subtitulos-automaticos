@@ -122,7 +122,7 @@ import { downmixChannels } from "./lib/audio.js";
       errOffline: "Sin conexión y el modelo no está guardado en este navegador. Conéctate a internet una vez para descargarlo (o instala los modelos locales). Después podrás usarlo sin conexión en el mismo puerto.",
       errLocalModel: "Falta un archivo del modelo local. Ejecuta python site/scripts/fetch_models.py y recarga la página.",
       offlineNotice: "Sin conexión: se usará la copia guardada del modelo si existe en este navegador. Si no existe, la primera descarga necesita internet.",
-      modelSaved: "Modelo guardado en este navegador: puedes usarlo sin conexión.",
+      langFallback: "No se pudo detectar el idioma; se usó inglés.",
       errTranscribe: "Error al transcribir.",
       statusLoadingModel: "Preparando el modelo de voz…",
       detailLoadingModel: "La primera vez se descarga el modelo ({size}). Después queda guardado en tu teléfono.",
@@ -241,7 +241,7 @@ import { downmixChannels } from "./lib/audio.js";
       errOffline: "No connection and the model is not saved in this browser. Connect to the internet once to download it (or install the local models). After that you can use it offline on the same port.",
       errLocalModel: "A local model file is missing. Run python site/scripts/fetch_models.py and reload the page.",
       offlineNotice: "No connection: the app will use the saved copy of the model if it exists in this browser. If it does not exist, the first download needs internet.",
-      modelSaved: "Model saved in this browser: you can use it offline.",
+      langFallback: "The language could not be detected; English was used.",
       errTranscribe: "Error while transcribing.",
       statusLoadingModel: "Preparing the speech model…",
       detailLoadingModel: "The first time, the model is downloaded ({size}). After that it stays saved on your device.",
@@ -304,7 +304,7 @@ import { downmixChannels } from "./lib/audio.js";
   const submitBtn = $("submitBtn");
   const errorBox = $("errorBox");
   const offlineNotice = $("offlineNotice");
-  const cacheHint = $("cacheHint");
+  const langWarning = $("langWarning");
   const progressCard = $("progressCard");
   const progressTitle = $("progressTitle");
   const progressFill = $("progressFill");
@@ -509,6 +509,7 @@ import { downmixChannels } from "./lib/audio.js";
   function resetResult() {
     progressCard.classList.add("hidden");
     resultCard.classList.add("hidden");
+    langWarning.classList.add("hidden");
     segmentsList.innerHTML = "";
     segmentRows = [];
     playerCaption.textContent = "";
@@ -761,31 +762,6 @@ import { downmixChannels } from "./lib/audio.js";
   window.addEventListener("offline", updateOfflineNotice);
   updateOfflineNotice();
 
-  // Show a hint when the chosen model is already in the browser cache.
-  // Transformers.js keeps the files in the cache named "transformers-cache".
-  const MODEL_IDS = { base: "onnx-community/whisper-base", small: "onnx-community/whisper-small" };
-  async function isModelCached(key) {
-    const id = MODEL_IDS[key];
-    if (!id || typeof caches === "undefined") return false;
-    try {
-      const cache = await caches.open("transformers-cache");
-      const local = new URL("/models/" + id + "/config.json", location.href).href;
-      const remote = "https://huggingface.co/" + id + "/resolve/main/config.json";
-      return !!(await cache.match(local)) || !!(await cache.match(remote));
-    } catch (_) {
-      return false;
-    }
-  }
-  let cacheCheckToken = 0;
-  async function refreshCacheHint() {
-    const token = ++cacheCheckToken;
-    const cached = await isModelCached(modelSelect.value);
-    if (token !== cacheCheckToken) return;
-    cacheHint.classList.toggle("hidden", !cached);
-  }
-  modelSelect.addEventListener("change", refreshCacheHint);
-  refreshCacheHint();
-
   const ERROR_KEYS = { modelDownload: "errModelDownload", offline: "errOffline", localModel: "errLocalModel", transcribe: "errTranscribe", transcribeFailed: "errTranscribe" };
   function errorText(msg) {
     if (msg.code && ERROR_KEYS[msg.code]) return t(ERROR_KEYS[msg.code]);
@@ -834,7 +810,6 @@ import { downmixChannels } from "./lib/audio.js";
       recordBtn.disabled = false;
       submitBtn.disabled = !selectedFile;
       renderResult(msg);
-      refreshCacheHint();
     } else if (msg.type === "error") {
       busy = false;
       stopWorker();
@@ -843,7 +818,6 @@ import { downmixChannels } from "./lib/audio.js";
       progressCard.classList.add("hidden");
       submitBtn.disabled = !selectedFile;
       showError(errorText(msg));
-      refreshCacheHint();
     }
   }
 
@@ -851,6 +825,7 @@ import { downmixChannels } from "./lib/audio.js";
     lastResultData = data;
     currentSegments = data.segments || [];
     currentDuration = data.duration || 0;
+    langWarning.classList.toggle("hidden", !data.detection_failed);
 
     const parts = [];
     if (data.detected_language) parts.push(t("metaLanguage", { lang: languageName(data.detected_language) }));
