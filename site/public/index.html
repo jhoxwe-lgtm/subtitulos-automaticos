@@ -7,6 +7,7 @@
   <meta name="color-scheme" content="light dark">
   <script src="/theme.js"></script>
   <link rel="stylesheet" href="/styles.css">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 </head>
 <body>
   <main class="app">
@@ -131,18 +132,23 @@
         <button type="button" id="submitBtn" class="btn btn-primary" disabled data-i18n="submit">Generar subtítulos</button>
       </div>
 
+      <p id="offlineNotice" class="notice hidden" role="status" data-i18n="offlineNotice">Sin conexión: se usará la copia guardada del modelo si existe en este navegador. Si no existe, la primera descarga necesita internet.</p>
       <div id="errorBox" class="alert hidden" role="alert"></div>
     </section>
 
-    <section class="card hidden" id="progressCard" aria-live="polite">
-      <h2 id="progressTitle" data-i18n="progressTitleInit">Preparando…</h2>
+    <section class="card hidden" id="progressCard">
+      <h2 id="progressTitle" role="status" aria-live="polite" data-i18n="progressTitleInit">Preparando…</h2>
       <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="progressBarWrap" aria-valuenow="0">
         <div class="progress-fill" id="progressFill"></div>
       </div>
       <p class="progress-detail" id="progressDetail" data-i18n="progressDetailInit">Preparando el archivo…</p>
+      <div class="progress-actions">
+        <button type="button" id="cancelBtn" class="btn btn-secondary" data-i18n-aria="cancelAria" aria-label="Cancelar la transcripción" data-i18n="cancel">Cancelar</button>
+      </div>
     </section>
 
     <section class="card hidden" id="resultCard">
+      <p id="langWarning" class="notice notice-strong hidden" role="status" data-i18n="langFallback">No se pudo detectar el idioma; se usó inglés.</p>
       <div class="result-head">
         <div>
           <h2 data-i18n="resultH2">Subtítulos listos</h2>

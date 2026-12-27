@@ -1,3 +1,6 @@
+import { toSrt, toVtt, toTxt } from "./lib/subtitles.js";
+import { downmixChannels } from "./lib/audio.js";
+
 (function () {
   "use strict";
 
@@ -68,6 +71,9 @@
       optTargetEs: "Español (traducir)",
       optTargetEn: "English (traducir)",
       submit: "Generar subtítulos",
+      cancel: "Cancelar",
+      cancelAria: "Cancelar la transcripción",
+      leaveWarning: "La transcripción está en curso. Si sales de la página, se perderá.",
       progressTitleInit: "Preparando…",
       progressDetailInit: "Preparando el archivo…",
       resultH2: "Subtítulos listos",
@@ -108,11 +114,15 @@
       errTooBig: "El archivo es demasiado grande. El máximo es 300 MB.",
       errTooLong: "El archivo dura {time}. El máximo es 10 minutos.",
       errNoAudio: "Tu navegador no puede leer audio. Usa Chrome o Safari actualizado.",
-      errDecode: "No se pudo leer el audio de este archivo en este navegador. Prueba con mp3, wav, m4a o mp4.",
+      errDecode: "No se pudo leer el audio de este archivo en este navegador. Prueba con un archivo más corto o conviértelo a MP3, WAV o MP4.",
       errTranscribeGeneric: "Ocurrió un error al transcribir el archivo.",
       errWorkerPrepare: "Ocurrió un error al preparar la transcripción.",
       errPrepare: "No se pudo preparar el archivo.",
       errModelDownload: "No se pudo descargar el modelo. Revisa tu conexión a internet e inténtalo de nuevo.",
+      errOffline: "Sin conexión y el modelo no está guardado en este navegador. Conéctate a internet una vez para descargarlo (o instala los modelos locales). Después podrás usarlo sin conexión en el mismo puerto.",
+      errLocalModel: "Falta un archivo del modelo local. Ejecuta python site/scripts/fetch_models.py y recarga la página.",
+      offlineNotice: "Sin conexión: se usará la copia guardada del modelo si existe en este navegador. Si no existe, la primera descarga necesita internet.",
+      langFallback: "No se pudo detectar el idioma; se usó inglés.",
       errTranscribe: "Error al transcribir.",
       statusLoadingModel: "Preparando el modelo de voz…",
       detailLoadingModel: "La primera vez se descarga el modelo ({size}). Después queda guardado en tu teléfono.",
@@ -180,6 +190,9 @@
       optTargetEs: "Spanish (translate)",
       optTargetEn: "English (translate)",
       submit: "Generate subtitles",
+      cancel: "Cancel",
+      cancelAria: "Cancel transcription",
+      leaveWarning: "Transcription is in progress. If you leave the page, it will be lost.",
       progressTitleInit: "Preparing…",
       progressDetailInit: "Preparing the file…",
       resultH2: "Subtitles ready",
@@ -220,11 +233,15 @@
       errTooBig: "The file is too large. The maximum is 300 MB.",
       errTooLong: "The file is {time} long. The maximum is 10 minutes.",
       errNoAudio: "Your browser cannot read audio. Use an up-to-date Chrome or Safari.",
-      errDecode: "The audio in this file could not be read by this browser. Try mp3, wav, m4a or mp4.",
+      errDecode: "The audio in this file could not be read by this browser. Try a shorter file or convert it to MP3, WAV or MP4.",
       errTranscribeGeneric: "An error occurred while transcribing the file.",
       errWorkerPrepare: "An error occurred while preparing the transcription.",
       errPrepare: "The file could not be prepared.",
       errModelDownload: "The model could not be downloaded. Check your internet connection and try again.",
+      errOffline: "No connection and the model is not saved in this browser. Connect to the internet once to download it (or install the local models). After that you can use it offline on the same port.",
+      errLocalModel: "A local model file is missing. Run python site/scripts/fetch_models.py and reload the page.",
+      offlineNotice: "No connection: the app will use the saved copy of the model if it exists in this browser. If it does not exist, the first download needs internet.",
+      langFallback: "The language could not be detected; English was used.",
       errTranscribe: "Error while transcribing.",
       statusLoadingModel: "Preparing the speech model…",
       detailLoadingModel: "The first time, the model is downloaded ({size}). After that it stays saved on your device.",
@@ -286,11 +303,14 @@
   const targetSelect = $("targetLanguage");
   const submitBtn = $("submitBtn");
   const errorBox = $("errorBox");
+  const offlineNotice = $("offlineNotice");
+  const langWarning = $("langWarning");
   const progressCard = $("progressCard");
   const progressTitle = $("progressTitle");
   const progressFill = $("progressFill");
   const progressBarWrap = $("progressBarWrap");
   const progressDetail = $("progressDetail");
+  const cancelBtn = $("cancelBtn");
   const resultCard = $("resultCard");
   const resultMeta = $("resultMeta");
   const segmentsList = $("segmentsList");
@@ -416,11 +436,29 @@
     else if (darkQuery.addListener) darkQuery.addListener(onSystemTheme);
   }
 
+  // Remember the last transcription options. Files and results are never saved.
+  [
+    ["audioLanguage", languageSelect],
+    ["quality", modelSelect],
+    ["targetLanguage", targetSelect],
+  ].forEach(([key, select]) => {
+    try {
+      const value = localStorage.getItem(key);
+      if (value && Array.prototype.some.call(select.options, (o) => o.value === value)) select.value = value;
+    } catch (_) {}
+    select.addEventListener("change", () => {
+      try {
+        localStorage.setItem(key, select.value);
+      } catch (_) {}
+    });
+  });
+
   let selectedFile = null;
   let selectedName = null;
   let selectedIsVideo = false;
   let activeMedia = resultAudio;
   let busy = false;
+  let runToken = 0;
   let worker = null;
   let resultBaseName = "subtitles";
   let currentSegments = [];
@@ -471,6 +509,7 @@
   function resetResult() {
     progressCard.classList.add("hidden");
     resultCard.classList.add("hidden");
+    langWarning.classList.add("hidden");
     segmentsList.innerHTML = "";
     segmentRows = [];
     playerCaption.textContent = "";
@@ -516,6 +555,16 @@
   }
   tabFile.addEventListener("click", () => setSourceMode("file"));
   tabRecord.addEventListener("click", () => setSourceMode("record"));
+  function onTabKeydown(e) {
+    const modes = { ArrowLeft: "file", ArrowRight: "record", Home: "file", End: "record" };
+    const mode = modes[e.key];
+    if (!mode) return;
+    e.preventDefault();
+    setSourceMode(mode);
+    (mode === "file" ? tabFile : tabRecord).focus();
+  }
+  tabFile.addEventListener("keydown", onTabKeydown);
+  tabRecord.addEventListener("keydown", onTabKeydown);
   // Always start on the file option.
   setSourceMode("file");
 
@@ -572,8 +621,7 @@
     selectedName = uploadName;
     audioUrl = URL.createObjectURL(file);
 
-    const ext = uploadName.split(".").pop().toLowerCase();
-    const isVideo = ["mp4", "m4v", "mov", "webm", "3gp"].includes(ext) && (file.type.startsWith("video/") || ext !== "webm");
+    const isVideo = isVideoFile(uploadName, file.type);
     selectedIsVideo = isVideo;
     fileTypeIcon.textContent = isVideo ? "▶" : "♪";
     fileName.textContent = uploadName;
@@ -630,11 +678,20 @@
   }
 
   // Decode the file and convert it to 16 kHz mono, what Whisper expects.
+  // Ask the browser to decode directly at 16 kHz when it can: then there is no
+  // 48 kHz copy in memory and no OfflineAudioContext render. Older browsers
+  // keep the old path (default rate + offline render).
   async function decodeAudio(file) {
-    const bytes = await file.arrayBuffer();
+    let bytes = await file.arrayBuffer();
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) throw new Error(t("errNoAudio"));
-    const ctx = new AudioCtx();
+    const rate = 16000;
+    let ctx;
+    try {
+      ctx = new AudioCtx({ sampleRate: rate });
+    } catch (_) {
+      ctx = new AudioCtx();
+    }
     let buffer;
     try {
       buffer = await new Promise((resolve, reject) => {
@@ -646,9 +703,18 @@
       throw new Error(t("errDecode"));
     }
     if (ctx.close) ctx.close();
+    bytes = null;
 
     const duration = buffer.duration;
-    const rate = 16000;
+    if (buffer.sampleRate === rate) {
+      const channels = [];
+      for (let i = 0; i < buffer.numberOfChannels; i++) channels.push(buffer.getChannelData(i));
+      const audio = downmixChannels(channels);
+      channels.length = 0;
+      buffer = null;
+      return { audio, duration };
+    }
+
     const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     const offline = new OfflineCtx(1, Math.max(1, Math.ceil(duration * rate)), rate);
     const source = offline.createBufferSource();
@@ -656,6 +722,7 @@
     source.connect(offline.destination);
     source.start(0);
     const rendered = await offline.startRendering();
+    buffer = null;
     return { audio: rendered.getChannelData(0).slice(), duration };
   }
 
@@ -664,6 +731,41 @@
       worker.terminate();
       worker = null;
     }
+  }
+
+  function cancelTranscription() {
+    if (!busy) return;
+    runToken++;
+    busy = false;
+    stopWorker();
+    progressCard.classList.add("hidden");
+    submitBtn.disabled = !selectedFile;
+    recordBtn.disabled = false;
+    if (recBlob) confirmRecordBtn.disabled = false;
+  }
+  cancelBtn.addEventListener("click", cancelTranscription);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && busy) cancelTranscription();
+  });
+  window.addEventListener("beforeunload", (e) => {
+    if (!busy) return;
+    e.preventDefault();
+    e.returnValue = t("leaveWarning");
+    return e.returnValue;
+  });
+
+  // Show the offline notice only when the browser reports no connection.
+  function updateOfflineNotice() {
+    offlineNotice.classList.toggle("hidden", navigator.onLine !== false);
+  }
+  window.addEventListener("online", updateOfflineNotice);
+  window.addEventListener("offline", updateOfflineNotice);
+  updateOfflineNotice();
+
+  const ERROR_KEYS = { modelDownload: "errModelDownload", offline: "errOffline", localModel: "errLocalModel", transcribe: "errTranscribe", transcribeFailed: "errTranscribe" };
+  function errorText(msg) {
+    if (msg.code && ERROR_KEYS[msg.code]) return t(ERROR_KEYS[msg.code]);
+    return msg.message || t("errTranscribeGeneric");
   }
 
   function onWorkerMessage(event) {
@@ -715,7 +817,7 @@
       if (recBlob) confirmRecordBtn.disabled = false;
       progressCard.classList.add("hidden");
       submitBtn.disabled = !selectedFile;
-      showError(msg.code === "modelDownload" ? t("errModelDownload") : (msg.message || t("errTranscribeGeneric")));
+      showError(errorText(msg));
     }
   }
 
@@ -723,6 +825,7 @@
     lastResultData = data;
     currentSegments = data.segments || [];
     currentDuration = data.duration || 0;
+    langWarning.classList.toggle("hidden", !data.detection_failed);
 
     const parts = [];
     if (data.detected_language) parts.push(t("metaLanguage", { lang: languageName(data.detected_language) }));
@@ -747,8 +850,9 @@
       segmentsList.appendChild(p);
     } else {
       currentSegments.forEach((seg) => {
-        const row = document.createElement("div");
+        const row = document.createElement(showPlayer ? "button" : "div");
         row.className = "segment" + (showPlayer ? " clickable" : "");
+        if (showPlayer) row.type = "button";
         const time = document.createElement("span");
         time.className = "segment-time";
         time.textContent = formatTime(seg.start);
@@ -879,6 +983,7 @@
     clearError();
     resetResult();
     busy = true;
+    const run = ++runToken;
     currentSourceName = name || null;
     submitBtn.disabled = true;
     recordBtn.disabled = true;
@@ -890,14 +995,19 @@
 
     try {
       const { audio, duration } = await decodeAudio(file);
+      if (run !== runToken) return;
       if (duration > MAX_DURATION + 0.5) {
         throw new Error(t("errTooLong", { time: formatTime(duration) }));
       }
       currentDuration = duration;
       stopWorker();
       worker = new Worker("/transcribe-worker.js", { type: "module" });
-      worker.onmessage = onWorkerMessage;
+      worker.onmessage = (e) => {
+        if (run !== runToken) return;
+        onWorkerMessage(e);
+      };
       worker.onerror = (e) => {
+        if (run !== runToken) return;
         busy = false;
         stopWorker();
         progressCard.classList.add("hidden");
@@ -911,6 +1021,7 @@
         [audio.buffer]
       );
     } catch (err) {
+      if (run !== runToken) return;
       busy = false;
       submitBtn.disabled = !selectedFile;
       recordBtn.disabled = false;
@@ -1157,38 +1268,7 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
-  // Subtitle formats: same rules as subtitles.py.
-  function pad(n, width) {
-    return String(n).padStart(width, "0");
-  }
-  function srtTime(seconds) {
-    const msTotal = Math.max(0, Math.round(seconds * 1000));
-    const ms = msTotal % 1000;
-    const totalS = Math.floor(msTotal / 1000);
-    const s = totalS % 60;
-    const totalM = Math.floor(totalS / 60);
-    const m = totalM % 60;
-    const h = Math.floor(totalM / 60);
-    return pad(h, 2) + ":" + pad(m, 2) + ":" + pad(s, 2) + "," + pad(ms, 3);
-  }
-  function vttTime(seconds) {
-    return srtTime(seconds).replace(",", ".");
-  }
-  function toSrt(segments) {
-    return segments
-      .map((seg, i) => (i + 1) + "\n" + srtTime(seg.start) + " --> " + srtTime(seg.end) + "\n" + seg.text + "\n")
-      .join("\n");
-  }
-  function toVtt(segments) {
-    const blocks = ["WEBVTT\n"];
-    for (const seg of segments) {
-      blocks.push(vttTime(seg.start) + " --> " + vttTime(seg.end) + "\n" + seg.text + "\n");
-    }
-    return blocks.join("\n");
-  }
-  function toTxt(segments) {
-    return segments.map((seg) => seg.text).join("\n") + (segments.length ? "\n" : "");
-  }
+  // Formats come from lib/subtitles.js (shared with the worker and the tests).
   const BUILDERS = { srt: toSrt, vtt: toVtt, txt: toTxt };
   const MIME = { srt: "application/x-subrip", vtt: "text/vtt", txt: "text/plain" };
 
@@ -1199,11 +1279,15 @@
     const content = BUILDERS[fmt](currentSegments);
     const blob = new Blob([content], { type: MIME[fmt] + ";charset=utf-8" });
     const file = new File([blob], filename, { type: MIME[fmt] });
+    // Only phones and tablets get the share sheet; desktop always downloads.
+    const isTouchDevice = typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
     let canShare = false;
-    try {
-      canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
-    } catch (_) {
-      canShare = false;
+    if (isTouchDevice) {
+      try {
+        canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+      } catch (_) {
+        canShare = false;
+      }
     }
     if (canShare) {
       try {

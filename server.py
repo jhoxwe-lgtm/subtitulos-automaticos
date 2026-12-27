@@ -1,9 +1,14 @@
+"""Servidor FastAPI (versión anterior, legacy).
+
+No recibe mejoras ni nuevas funciones. La app principal es site/.
+"""
 import logging
 import os
 import re
 import shutil
 import threading
 import uuid
+from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import quote
 
@@ -39,6 +44,7 @@ MIME_EXTS = {
 }
 MODEL_NAME = os.environ.get("WHISPER_MODEL", "small")
 MAX_JOBS = 50  # Keep memory bounded; finished jobs beyond this are dropped.
+MAX_ACTIVE_JOBS = 6  # Reject new jobs (HTTP 429) when this many are queued or running.
 # Only accept requests addressed to the local machine. This blocks other
 # websites from reaching this server through DNS rebinding, and blocks
 # cross-site form posts (CSRF). If you need another host name, add it here.
@@ -61,7 +67,20 @@ LOCAL_CSP = "; ".join(
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger("subtitulos")
 
-app = FastAPI(title="Subtítulos automáticos")
+def clean_old_jobs() -> None:
+    # Jobs live in memory, so files from a previous run are no longer usable.
+    for child in JOBS_DIR.iterdir():
+        if child.is_dir():
+            shutil.rmtree(child, ignore_errors=True)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    clean_old_jobs()
+    yield
+
+
+app = FastAPI(title="Subtítulos automáticos", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
@@ -201,14 +220,6 @@ def run_job(job_id: str) -> None:
             shutil.rmtree(source.parent, ignore_errors=True)
 
 
-@app.on_event("startup")
-def clean_old_jobs() -> None:
-    # Jobs live in memory, so files from a previous run are no longer usable.
-    for child in JOBS_DIR.iterdir():
-        if child.is_dir():
-            shutil.rmtree(child, ignore_errors=True)
-
-
 @app.get("/")
 def index():
     return FileResponse(STATIC_DIR / "index.html")
@@ -218,6 +229,14 @@ def index():
 def create_job(file: UploadFile = File(...), language: str = Form("auto")):
     if language not in ALLOWED_LANGUAGES:
         raise HTTPException(status_code=400, detail="Idioma no válido.")
+
+    with jobs_lock:
+        active = sum(1 for job in jobs.values() if job["status"] in ("queued", "processing"))
+    if active >= MAX_ACTIVE_JOBS:
+        raise HTTPException(
+            status_code=429,
+            detail="Hay demasiados trabajos en curso. Espera a que terminen e inténtalo de nuevo.",
+        )
 
     original_name = Path(file.filename or "archivo").name
     ext = Path(original_name).suffix.lower()
@@ -284,6 +303,13 @@ def create_job(file: UploadFile = File(...), language: str = Form("auto")):
         )
 
     with jobs_lock:
+        active = sum(1 for job in jobs.values() if job["status"] in ("queued", "processing"))
+        if active >= MAX_ACTIVE_JOBS:
+            shutil.rmtree(job_dir, ignore_errors=True)
+            raise HTTPException(
+                status_code=429,
+                detail="Hay demasiados trabajos en curso. Espera a que terminen e inténtalo de nuevo.",
+            )
         if len(jobs) >= MAX_JOBS:
             finished = [k for k, v in jobs.items() if v["status"] in ("done", "error")]
             for old_id in finished[: len(jobs) - MAX_JOBS + 1]:

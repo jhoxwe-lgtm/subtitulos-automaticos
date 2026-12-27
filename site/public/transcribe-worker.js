@@ -1,6 +1,8 @@
-// Runs Whisper inside the browser (WebGPU when available, otherwise WASM with
-// threads). The audio never leaves the device.
+// Runs Whisper inside the browser with WASM (using several threads when the
+// page is cross-origin isolated). WebGPU is not used on purpose: it gave wrong
+// results with these models (see the README). The audio never leaves the device.
 import { pipeline, env, Tensor, WhisperTextStreamer } from "./lib/transformers.js";
+import { buildGroups, splitTranslated } from "./lib/subtitles.js";
 
 // base is fast and light; small is more accurate with music and songs, but
 // downloads about 240 MB and is slower.
@@ -16,7 +18,14 @@ const TRANSLATORS = {
 };
 const LANG_NAMES = { es: "español", en: "inglés" };
 
+// Remote downloads from Hugging Face are the default. If a model was
+// installed with `python site/scripts/fetch_models.py`, the worker loads it
+// from /models/ and does not contact Hugging Face for that model.
 env.allowLocalModels = false;
+env.allowRemoteModels = true;
+env.localModelPath = "/models/";
+
+// Keep the browser cache on: it lets a model downloaded once work offline.
 env.useBrowserCache = true;
 env.backends.onnx.wasm.wasmPaths = new URL("./ort/", self.location.href).href;
 if (self.crossOriginIsolated) {
@@ -29,6 +38,29 @@ let currentModel = null;
 let backend = null;
 let translator = null;
 let currentPair = null;
+let localModels = null;
+
+// Read the list of locally installed models. Missing manifest means none.
+async function getLocalModels() {
+  if (localModels) return localModels;
+  try {
+    const res = await fetch(new URL("./models/manifest.json", self.location.href), { cache: "no-store" });
+    const data = res.ok ? await res.json() : null;
+    localModels = new Set(Array.isArray(data && data.models) ? data.models : []);
+  } catch (_) {
+    localModels = new Set();
+  }
+  return localModels;
+}
+
+// Local-only mode for installed models (works without internet); remote mode
+// for the rest. The worker is created for one job, so the mode is safe to set.
+async function configureModel(modelId) {
+  const models = await getLocalModels();
+  const local = models.has(modelId);
+  env.allowLocalModels = local;
+  env.allowRemoteModels = !local;
+}
 
 function post(message) {
   self.postMessage(message);
@@ -63,6 +95,7 @@ async function getTranscriber(modelKey) {
   }
   currentModel = key;
   try {
+    await configureModel(MODELS[key]);
     transcriber = await pipeline("automatic-speech-recognition", MODELS[key], {
       device: "wasm",
       dtype: "q8",
@@ -81,142 +114,45 @@ async function getTranscriber(modelKey) {
 // Detect the spoken language from the first 30 seconds. transformers.js does
 // not run Whisper language detection on its own, so we read the logits of the
 // first decoder step (after <|startoftranscript|>) and pick the best language token.
+// Returns null if detection is not possible; the caller warns and uses English.
 async function detectLanguage(t, audio) {
   const model = t.model;
   const gc = model.generation_config;
-  if (!gc || !gc.lang_to_id) return "en";
-
-  const inputs = await t.processor(audio);
-  const output = await model.forward({
-    input_features: inputs.input_features,
-    decoder_input_ids: new Tensor("int64", [gc.decoder_start_token_id], [1, 1]),
-  });
-  const logits = output.logits;
-  const vocab = logits.dims[logits.dims.length - 1];
-  const offset = logits.data.length - vocab;
-
-  let best = null;
-  let bestValue = -Infinity;
-  for (const [token, id] of Object.entries(gc.lang_to_id)) {
-    const code = token.replace(/^<\|/, "").replace(/\|>$/, "");
-    if (code.length !== 2 || id >= vocab) continue;
-    const value = logits.data[offset + id];
-    if (value > bestValue) {
-      bestValue = value;
-      best = code;
-    }
+  if (!gc || !gc.lang_to_id) {
+    console.warn("Language detection skipped: the model has no lang_to_id.");
+    return null;
   }
-  return best || "en";
-}
 
-// Phrases Whisper often invents over music or silence.
-const JUNK_TEXT = /^(subt[ií]tulos?.*(amara|comunidad).*|.*amara\.org.*|(gracias|gracias a todos) por ver( este| el)? v[ií]deo\.?|thanks for watching\.?|(like y )?suscr[ií]bete( al canal)?\.?|por favor,? suscr[ií]bete.*)$/i;
-
-// Split a long text into subtitle-sized pieces. Prefer sentence ends, then
-// commas, then word breaks.
-function splitText(text, maxChars) {
-  const parts = [];
-  const sentences = text.split(/(?<=[.!?…])\s+/).filter(Boolean);
-  for (const sentence of sentences) {
-    if (sentence.length <= maxChars) {
-      parts.push(sentence);
-      continue;
-    }
-    const clauses = sentence.split(/(?<=[,;:])\s+/).filter(Boolean);
-    let cur = "";
-    for (const clause of clauses) {
-      if (!cur) cur = clause;
-      else if ((cur + " " + clause).length <= maxChars) cur += " " + clause;
-      else {
-        parts.push(cur);
-        cur = clause;
-      }
-    }
-    if (cur) parts.push(cur);
-  }
-  const out = [];
-  for (const part of parts) {
-    if (part.length <= maxChars) {
-      out.push(part);
-      continue;
-    }
-    const words = part.split(/\s+/);
-    let cur = "";
-    for (const word of words) {
-      if (!cur) cur = word;
-      else if ((cur + " " + word).length <= maxChars) cur += " " + word;
-      else {
-        out.push(cur);
-        cur = word;
-      }
-    }
-    if (cur) out.push(cur);
-  }
-  return out.filter((p) => p && p.trim());
-}
-
-// Whisper sometimes returns one segment with many sentences and a long time
-// range. Split it and share the time by text length, so each line appears
-// closer to when it is sung.
-function splitSegment(seg, maxChars, maxDuration) {
-  const duration = seg.end - seg.start;
-  if (duration <= maxDuration && seg.text.length <= maxChars) return [seg];
-  const parts = splitText(seg.text, maxChars);
-  if (parts.length <= 1) return [seg];
-  const weights = parts.map((p) => Math.max(1, p.length));
-  const total = weights.reduce((a, b) => a + b, 0);
-  const out = [];
-  let t = seg.start;
-  for (let i = 0; i < parts.length; i++) {
-    const d = (duration * weights[i]) / total;
-    const start = Math.round(t * 100) / 100;
-    const end = i === parts.length - 1 ? seg.end : Math.round((t + d) * 100) / 100;
-    out.push({
-      start,
-      end: Math.min(seg.end, Math.max(end, start + 0.3)),
-      text: parts[i].trim(),
+  try {
+    const inputs = await t.processor(audio);
+    const output = await model.forward({
+      input_features: inputs.input_features,
+      decoder_input_ids: new Tensor("int64", [gc.decoder_start_token_id], [1, 1]),
     });
-    t += d;
-  }
-  return out;
-}
+    const logits = output.logits;
+    const vocab = logits.dims[logits.dims.length - 1];
+    const offset = logits.data.length - vocab;
 
-// Each Whisper chunk becomes a group: one full sentence with its time range.
-// The group is split into subtitle lines later, so a translation can use the
-// whole sentence and then share the time between the translated lines.
-function buildGroups(chunks, duration) {
-  const groups = [];
-  let lastEnd = 0;
-  for (const chunk of chunks || []) {
-    const text = String(chunk.text || "").trim();
-    if (!text) continue;
-    // Drop markers like "[BLANK_AUDIO]" or "(música)" from silent parts.
-    if (/^(\[[^\]]*\]|\([^)]*\)|♪|\s)+$/.test(text)) continue;
-    if (JUNK_TEXT.test(text)) continue;
-    const stamp = Array.isArray(chunk.timestamp) ? chunk.timestamp : [];
-    let start = typeof stamp[0] === "number" ? stamp[0] : lastEnd;
-    let end = typeof stamp[1] === "number" ? stamp[1] : duration;
-    if (start < lastEnd) start = lastEnd;
-    if (!isFinite(end) || end <= start) end = Math.min(duration, start + 1.5);
-    if (end > duration && duration > 0) end = duration;
-    if (end <= start) end = start + 0.2;
-    lastEnd = end;
-    const pieces = splitSegment({ start, end, text }, 64, 8).map((piece) => ({
-      start: Math.round(piece.start * 1000) / 1000,
-      end: Math.round(piece.end * 1000) / 1000,
-      text: piece.text,
-    }));
-    groups.push(pieces);
+    let best = null;
+    let bestValue = -Infinity;
+    for (const [token, id] of Object.entries(gc.lang_to_id)) {
+      const code = token.replace(/^<\|/, "").replace(/\|>$/, "");
+      if (code.length !== 2 || id >= vocab) continue;
+      const value = logits.data[offset + id];
+      if (value > bestValue) {
+        bestValue = value;
+        best = code;
+      }
+    }
+    if (!best) {
+      console.warn("Language detection failed: no language token was found.");
+      return null;
+    }
+    return best;
+  } catch (error) {
+    console.warn("Language detection failed: " + ((error && error.message) || error));
+    return null;
   }
-  return groups;
-}
-
-function splitTranslated(start, end, text) {
-  return splitSegment({ start, end, text }, 64, 8).map((piece) => ({
-    start: Math.round(piece.start * 1000) / 1000,
-    end: Math.round(piece.end * 1000) / 1000,
-    text: piece.text,
-  }));
 }
 
 async function getTranslator(pair) {
@@ -238,6 +174,7 @@ async function getTranslator(pair) {
   }
   currentPair = pair;
   try {
+    await configureModel(TRANSLATORS[pair]);
     translator = await pipeline("translation", TRANSLATORS[pair], {
       device: "wasm",
       dtype: "q8",
@@ -296,10 +233,18 @@ async function transcribe(message) {
 
   let lang = language;
   let detected = language === "auto" ? null : language;
+  let detectionFailed = false;
   if (language === "auto") {
     post({ type: "status", stage: "detecting" });
-    lang = await detectLanguage(t, audio);
-    detected = lang;
+    const guess = await detectLanguage(t, audio);
+    if (guess) {
+      lang = guess;
+      detected = guess;
+    } else {
+      // transformers.js uses English when no language is given.
+      lang = "en";
+      detectionFailed = true;
+    }
   }
 
   post({ type: "status", stage: "transcribing", language: lang });
@@ -338,6 +283,7 @@ async function transcribe(message) {
   post({
     type: "result",
     detected_language: detected,
+    detection_failed: detectionFailed,
     duration,
     segments,
     backend,
@@ -352,12 +298,17 @@ self.onmessage = async (event) => {
   try {
     await transcribe(message);
   } catch (error) {
-    let text = (error && error.message) || "Error al transcribir.";
-    let code = "transcribe";
-    if (/fetch|network|load|download/i.test(text)) {
+    // Send a code so the page can show the message in the page language.
+    const detail = (error && error.message) || "";
+    const offline = self.navigator && self.navigator.onLine === false;
+    let code = "transcribeFailed";
+    if (/not found locally/i.test(detail)) {
+      code = "localModel";
+    } else if (/failed to fetch|fetch failed|networkerror|network error|load failed|err_internet_disconnected|econnrefused|enotfound/i.test(detail) || (offline && /fetch|network|load|download/i.test(detail))) {
+      code = "offline";
+    } else if (/fetch|network|load|download/i.test(detail)) {
       code = "modelDownload";
-      text = "No se pudo descargar el modelo. Revisa tu conexión a internet e inténtalo de nuevo.";
     }
-    post({ type: "error", code, message: text });
+    post({ type: "error", code, message: detail || "Error al transcribir." });
   }
 };

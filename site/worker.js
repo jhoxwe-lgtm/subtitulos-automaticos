@@ -20,6 +20,14 @@ export default {
   async fetch(request, env) {
     const response = await env.ASSETS.fetch(request);
     const headers = new Headers(response.headers);
+    // Pinned libraries and ORT files never change without a new release;
+    // the page and app files must be checked again on each visit.
+    const path = new URL(request.url).pathname;
+    const immutable = path.startsWith("/lib/") || path.startsWith("/ort/");
+    headers.set(
+      "Cache-Control",
+      immutable ? "public, max-age=31536000, immutable" : "no-cache"
+    );
     headers.set("Cross-Origin-Opener-Policy", "same-origin");
     headers.set("Cross-Origin-Embedder-Policy", "require-corp");
     headers.set("Cross-Origin-Resource-Policy", "cross-origin");

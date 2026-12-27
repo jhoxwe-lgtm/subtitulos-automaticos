@@ -97,25 +97,56 @@ To translate, choose the output language in **Subtitles in** (for example, Spani
 
 ### 2. Locally (web app)
 
-Requirements: [Node.js](https://nodejs.org/) and `wrangler`.
+You only need Python 3.10 or newer. Node and Wrangler are not needed.
 
 ```bash
-# Downloads the ONNX Runtime files (~32 MB, not stored in git)
-bash site/scripts/fetch-ort.sh
+python site/scripts/fetch_ort.py   # once: ~32 MB, not stored in git
+python serve_local.py              # opens http://127.0.0.1:3000
+```
 
+On Windows you can use `py` instead of `python` (for example `py serve_local.py`). `serve_local.py` serves `site/public`, adds the `COOP`/`COEP` headers (for multi-threaded WebAssembly), rejects host names that are not local and opens the browser. Options: `--port 3000`, `--dir site/public`, `--no-browser`. Always use the same port so the model cache is kept. The page uses absolute paths (`/app.js`, `/theme.js`, `/styles.css`), so the app must be served from the site root; it is not made for a subpath.
+
+If you work with long videos locally, the browser needs memory to decode the audio. To use less memory, convert the file to MP3 or WAV first with [ffmpeg](https://ffmpeg.org/):
+
+```bash
+ffmpeg -i video.mp4 -vn -ac 1 -ar 16000 audio.wav
+```
+
+The app asks the browser to decode directly to 16 kHz mono when it can; otherwise it uses the old path. The limits are still 300 MB and 10 minutes.
+
+### 3. Locally with Wrangler (optional)
+
+If you want the same environment as Cloudflare, install [Node.js](https://nodejs.org/) and use Wrangler:
+
+```bash
+python site/scripts/fetch_ort.py
 cd site
 npx wrangler dev --port 3000
 ```
 
-Open `http://localhost:3000`.
-
-### 3. Publish on Cloudflare
+### 4. Publish on Cloudflare
 
 ```bash
-bash site/scripts/fetch-ort.sh   # first time only
+python site/scripts/fetch_ort.py   # first time only
 cd site
 npx wrangler deploy
 ```
+
+### 5. Using it without internet
+
+**Notice on the page.** If the browser has no connection, the page shows a notice: the app will use the saved copy of the model if it exists in this browser. If there is no copy, the first download needs internet.
+
+**Browser cache.** The first time, the app downloads the speech model from Hugging Face: about 80 MB for **Normal** and about 240 MB for **High for songs**. The translator adds about 115 MB per language. The browser keeps these files in its cache (`transformers-cache`), tied to the origin and port: if you always use `http://127.0.0.1:3000`, you do not need to download them again and the app can reuse them without a connection. If you change the port or the host name, the browser treats it as another site and downloads them again. We have not tested this in every browser.
+
+**Local models (optional).** For 100% offline use, download the models once and start with `serve_local.py`:
+
+```bash
+python site/scripts/fetch_models.py                 # all 4 models (~580 MB)
+python site/scripts/fetch_models.py --model base    # only Whisper base
+python serve_local.py
+```
+
+The models go to `site/public/models/` (not in git). `fetch_models.py` checks the size of every file and the SHA-256 of the ONNX files. When a model is installed, the app loads it only from `/models/` and makes no requests to `huggingface.co` for that model. Models that are not installed are still downloaded from Hugging Face. A full install takes about 580 MB plus ONNX Runtime (~32 MB).
 
 The project uses `site/wrangler.jsonc` (Worker + static assets with `run_worker_first`) and `site/sites-manifest.json` for the Sites manifest format.
 
@@ -124,6 +155,8 @@ The project uses `site/wrangler.jsonc` (Worker + static assets with `run_worker_
 ## 🐍 Server version (Python, alternative)
 
 The repository root has an older version with **FastAPI + faster-whisper** that transcribes on the server. The web app in `site/` is the published one and does not depend on this code.
+
+**Older version (`legacy`), it gets no improvements or new features.** It stays for people who prefer to transcribe on the server. The subtitle logic is duplicated in `subtitles.py` and `site/public/lib/subtitles.js`: if you change the formats in JavaScript, copy the change to Python or retire this version. The queue accepts up to 6 active jobs; when it is full, it answers with HTTP 429.
 
 ```bash
 python -m venv .venv
@@ -153,7 +186,9 @@ uvicorn server:app --host 127.0.0.1 --port 8000
 ├── README.en.md              # This file
 ├── requirements.txt          # Python version dependencies
 ├── server.py                 # FastAPI API (server version)
+├── serve_local.py            # Local Python server (COOP/COEP headers)
 ├── subtitles.py              # Builds SRT, VTT and TXT (Python)
+├── tests/                    # Python tests (headers and JS parity)
 ├── static/                   # Python version interface
 │   ├── index.html
 │   ├── app.js
@@ -163,16 +198,41 @@ uvicorn server:app --host 127.0.0.1 --port 8000
     ├── wrangler.jsonc        # Wrangler configuration
     ├── sites-manifest.json   # Sites manifest
     ├── scripts/
-    │   └── fetch-ort.sh      # Downloads ONNX Runtime files and checks their SHA-256
+    │   ├── fetch_ort.py      # Downloads ONNX Runtime files and checks their SHA-256
+    │   ├── fetch-ort.sh      # Bash shortcut that calls fetch_ort.py
+    │   └── fetch_models.py   # Downloads optional local models for offline use
+    ├── tests/
+    │   ├── subtitles.test.mjs  # Text and format tests (node --test)
+    │   └── audio.test.mjs      # Channel downmix test
     └── public/
         ├── index.html        # Interface
         ├── styles.css        # Styles
-        ├── app.js            # Logic: language, theme, decoding, progress, formats, download
+        ├── app.js            # Logic: language, theme, decoding, progress, download
         ├── theme.js          # Applies the saved theme before the page paints
         ├── transcribe-worker.js  # Whisper in a Web Worker
-        ├── lib/transformers.js   # Bundled Transformers.js
-        └── ort/              # ONNX Runtime (downloaded, not in git)
+        ├── lib/
+        │   ├── subtitles.js  # Pure helpers: text and SRT/VTT/TXT formats
+        │   ├── audio.js      # Mixes audio channels into mono
+        │   ├── VERSION       # Transformers.js version and hash
+        │   └── transformers.js   # Bundled Transformers.js
+        ├── ort/              # ONNX Runtime (downloaded, not in git)
+        └── models/           # Optional local models (downloaded, not in git)
 ```
+
+---
+
+## 🧪 Tests
+
+```bash
+node --test "site/tests/*.test.mjs"        # text, segments, formats and mono audio
+python -m unittest discover -s tests       # server headers and JS/Python parity
+```
+
+The Python tests use only the standard library. The parity test compares the output of `subtitles.py` with `site/public/lib/subtitles.js` and is skipped when Node is not installed.
+
+To update Transformers.js: replace `site/public/lib/transformers.js`, write the version and hash in `site/public/lib/VERSION`, update the version and hashes in `site/scripts/fetch_ort.py` if ONNX Runtime changed, delete `site/public/ort/`, download the files again and run the tests. ONNX Runtime needs all four files (including the `jsep` pair), even though the app uses only WASM.
+
+Dependabot (`.github/dependabot.yml`) checks `requirements.txt` of the Python version every week. The bundled browser libraries (`transformers.js` and ONNX Runtime) are updated by hand with the procedure above; their versions are pinned in `site/public/lib/VERSION` and in `site/scripts/fetch_ort.py`.
 
 ---
 
@@ -196,7 +256,7 @@ This project uses the [MIT](LICENSE) license. You can use, copy and modify it, a
 
 - **Your file is not uploaded:** the web app decodes and transcribes audio in the browser. Only the speech model from Hugging Face and the ONNX Runtime library are downloaded. The published page also loads the visit analytics script that Cloudflare adds; that script does not receive your audio or your file.
 - **No keys or private data in the repository:** the project uses no tokens, passwords or accounts. `.gitignore` excludes virtual environments, logs, job data, Wrangler cache and `.env` files.
-- **Verified downloads:** `site/scripts/fetch-ort.sh` downloads over HTTPS and compares every ONNX Runtime file with its known SHA-256 hash. If a file does not match, it is not saved.
+- **Verified downloads:** `site/scripts/fetch_ort.py` (and its `fetch-ort.sh` shortcut) downloads over HTTPS and compares every ONNX Runtime file with its known SHA-256 hash. `site/scripts/fetch_models.py` does the same for the ONNX files of the local models and checks the size of the other files. If a file does not match, it is not saved.
 - **Security headers:** the Worker adds a CSP that only allows its own files and model downloads from Hugging Face, blocks the page from being shown inside another page (`X-Frame-Options` and `frame-ancestors`), requires HTTPS (`Strict-Transport-Security`) and adds `X-Content-Type-Options`, `Referrer-Policy` and `Permissions-Policy` (no camera, microphone or location), plus the headers needed for multi-threaded WebAssembly. The only external exception is the analytics script that Cloudflare adds to the page (`static.cloudflareinsights.com`).
 - **Text stays text:** segments and file names are shown with `textContent`, without inserting HTML, so a file cannot inject code into the page.
 - **Validated formats:** only extensions from the allowed list are accepted, with a 300 MB and 10 minute limit.
@@ -209,9 +269,10 @@ This project uses the [MIT](LICENSE) license. You can use, copy and modify it, a
 - **Songs:** Whisper is made for speech. With loud music, choruses or unclear voices it may get words wrong. For songs choose **High for songs** and pick the language **manually**.
 - **Translation:** only available between Spanish and English, done sentence by sentence (it can sound a bit literal) and the first time it downloads a model of about 115 MB. On phones, translating a long audio takes longer.
 - **Approximate times:** without word-level timestamps, timing is calculated per segment; very fast phrases may be slightly off.
+- **Language detection:** if the model cannot detect the language, the app warns and uses English.
 - **Slower first time:** the model must be downloaded (~80 MB for Normal, ~240 MB for High). After that it stays saved in the browser.
 - **Phone performance:** large models are slower and use more memory; on modest phones it can be slow.
-- **Browsers:** an up-to-date Chrome or Safari is needed (Web Audio + WebAssembly).
+- **Browsers:** an up-to-date Chrome or Edge is recommended. Recent Safari works for transcription; Firefox works in general, but microphone recording and the share sheet may vary. We have not tested every browser.
 
 ---
 

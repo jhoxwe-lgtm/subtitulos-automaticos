@@ -14,8 +14,11 @@ site/.wrangler/
 .wrangler/
 node_modules/
 
-# Large ONNX Runtime files (download with site/scripts/fetch-ort.sh)
+# Large ONNX Runtime files (download with site/scripts/fetch_ort.py)
 site/public/ort/
+
+# Optional local models (download with site/scripts/fetch_models.py)
+site/public/models/
 
 # Environment and system files
 .env
