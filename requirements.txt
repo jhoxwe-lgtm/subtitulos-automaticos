@@ -1,7 +1,7 @@
 # Versiones probadas juntas (Python 3.12).
 # No subas av a 19.x: faster-whisper 1.2.1 falla con av 19.1.0
 # (TypeError: open() got an unexpected keyword argument 'metadata_errors').
-fastapi==0.169.0
+fastapi==0.170.1
 uvicorn[standard]==0.58.0
 python-multipart==0.0.37
 faster-whisper==1.2.1
